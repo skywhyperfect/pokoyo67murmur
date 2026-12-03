@@ -22,10 +22,10 @@ export const site = {
 
   steps: [
     { title: "Пишешь вопрос", text: "Обычным языком, на русском или казахском." },
-    { title: "ИИ разбирается", text: "Модель Claude анализирует запрос с учётом контекста продукта." },
+    { title: "ИИ разбирается", text: "Модель Gemini анализирует запрос с учётом контекста продукта." },
     { title: "Получаешь ответ", text: "Ответ появляется сразу, по мере генерации." },
   ],
 
   // Обязательное требование трека: открыто указать инструменты.
-  stack: ["Next.js", "Tailwind CSS", "Claude API (Anthropic)", "Vercel", "Claude Code", "Figma"],
+  stack: ["Next.js", "Tailwind CSS", "Gemini API (Google)", "Vercel", "Claude Code", "Figma"],
 } as const;

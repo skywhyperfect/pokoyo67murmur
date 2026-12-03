@@ -33,13 +33,13 @@ _(обязательный пункт для жюри — заполняем п�
 
 ## Стек
 
-Next.js 16 (App Router) · Tailwind 4 · Claude API (`claude-opus-5-5`, стриминг) · Vercel
+Next.js 16 (App Router) · Tailwind 4 · Gemini API (`gemini-3.5-flash-lite`, бесплатный тариф, стриминг) · Vercel
 
 ## Запуск
 
 ```bash
 npm install
-cp .env.example .env.local   # вписать ANTHROPIC_API_KEY
+cp .env.example .env.local   # вписать GEMINI_API_KEY (aistudio.google.com → Get API key)
 npm run dev                  # http://localhost:3000
 ```
 

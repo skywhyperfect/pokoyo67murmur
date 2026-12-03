@@ -1,9 +1,13 @@
-import Anthropic from "@anthropic-ai/sdk";
+import { ApiError, GoogleGenAI } from "@google/genai";
 import { site } from "@/config/site";
 
-const client = new Anthropic();
+// Бесплатный тариф Gemini API. Модель можно сменить через GEMINI_MODEL в .env.local.
+const MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 
 type ChatMessage = { role: "user" | "assistant"; content: string };
+
+const textResponse = (body: BodyInit) =>
+  new Response(body, { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
 
 export async function POST(request: Request) {
   let messages: ChatMessage[];
@@ -14,44 +18,38 @@ export async function POST(request: Request) {
     return Response.json({ error: "Нужен список сообщений в поле messages." }, { status: 400 });
   }
 
-  if (!process.env.ANTHROPIC_API_KEY) {
-    return new Response("\u0000Нет ключа API. Добавь ANTHROPIC_API_KEY в .env.local и перезапусти сервер.", {
-      headers: { "Content-Type": "text/plain; charset=utf-8" },
-    });
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    return textResponse("\u0000Нет ключа API. Добавь GEMINI_API_KEY в .env.local и перезапусти сервер.");
   }
 
+  const ai = new GoogleGenAI({ apiKey });
   const encoder = new TextEncoder();
+
   const stream = new ReadableStream({
     async start(controller) {
       try {
-        const response = client.beta.messages.stream({
-          model: "claude-opus-5-5",
-          max_tokens: 16000,
-          output_config: { effort: "low" },
-          betas: ["server-side-fallback-2026-07-01"],
-          fallbacks: "default",
-          system: site.systemPrompt,
-          messages: messages.slice(-20),
+        const response = await ai.models.generateContentStream({
+          model: MODEL,
+          contents: messages.slice(-20).map((m) => ({
+            role: m.role === "assistant" ? "model" : "user",
+            parts: [{ text: m.content }],
+          })),
+          config: { systemInstruction: site.systemPrompt },
         });
 
-        for await (const event of response) {
-          if (event.type === "content_block_delta" && event.delta.type === "text_delta") {
-            controller.enqueue(encoder.encode(event.delta.text));
-          }
-        }
-
-        const final = await response.finalMessage();
-        if (final.stop_reason === "refusal") {
-          controller.enqueue(encoder.encode("\n\nНа этот запрос ассистент не отвечает. Попробуй переформулировать."));
+        for await (const chunk of response) {
+          if (chunk.text) controller.enqueue(encoder.encode(chunk.text));
         }
       } catch (err) {
-        const message =
-          err instanceof Anthropic.AuthenticationError
-            ? "Нет ключа API. Добавь ANTHROPIC_API_KEY в .env.local и перезапусти сервер."
-            : err instanceof Anthropic.RateLimitError
-              ? "Слишком много запросов. Подожди несколько секунд и отправь снова."
-              : "ИИ сейчас недоступен. Проверь интернет и отправь снова.";
         console.error(err);
+        const status = err instanceof ApiError ? err.status : 0;
+        const message =
+          status === 400 || status === 401 || status === 403
+            ? "Ключ API не подходит. Проверь GEMINI_API_KEY в .env.local."
+            : status === 429
+              ? "Лимит бесплатного тарифа на минуту исчерпан. Подожди немного и отправь снова."
+              : "ИИ сейчас недоступен. Проверь интернет и отправь снова.";
         controller.enqueue(encoder.encode(`\u0000${message}`));
       } finally {
         controller.close();
@@ -59,7 +57,5 @@ export async function POST(request: Request) {
     },
   });
 
-  return new Response(stream, {
-    headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" },
-  });
+  return textResponse(stream);
 }
