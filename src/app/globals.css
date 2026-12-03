@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* Дизайн-токены. Дизайнеру достаточно поменять эти значения. */
+/* Дизайн-токены. Все цвета — только отсюда. */
 :root {
   --salt: #eef3f1;    /* фон: солончаки Арала */
   --river: #12324a;   /* текст и рамки: Сырдарья */
@@ -8,6 +8,9 @@
   --saffron: #f2b705; /* акцент: кнопки, фокус */
   --saxaul: #5c6b3c;  /* второстепенный текст */
   --paper: #ffffff;
+  --sky-hover: #bcdcec; /* наведение на мягкие панели */
+  --error-bg: #fbe3cf;  /* фон ошибки */
+  --error-ink: #7a2e00; /* текст ошибки */
 
   --radius-lg: 28px;
   --radius-sm: 14px;
@@ -20,6 +23,8 @@
 }
 
 * { box-sizing: border-box; }
+
+html, body { overflow-x: clip; }
 
 body {
   margin: 0;
@@ -83,12 +88,12 @@ h1, h2, h3 { font-family: var(--font-display), sans-serif; margin: 0; }
   border: 0; border-radius: var(--radius-sm); padding: 10px 14px;
   transition: background 150ms;
 }
-.chat-examples button:hover { background: #bcdcec; }
+.chat-examples button:hover { background: var(--sky-hover); }
 
 .bubble { max-width: 85%; padding: 12px 16px; border-radius: var(--radius-sm); white-space: pre-wrap; }
 .bubble-user { align-self: flex-end; background: var(--river); color: var(--paper); }
 .bubble-assistant { align-self: flex-start; background: var(--sky); }
-.bubble-error { background: #fbe3cf; color: #7a2e00; }
+.bubble-error { background: var(--error-bg); color: var(--error-ink); }
 
 .typing { display: inline-block; width: 28px; height: 10px;
   background: radial-gradient(circle, var(--river) 3px, transparent 4px) 0 50% / 10px 10px repeat-x;
