@@ -33,13 +33,24 @@ _(обязательный пункт для жюри — заполняем п�
 
 ## Стек
 
-_TBD_
+Next.js 16 (App Router) · Tailwind 4 · Claude API (`claude-opus-5-5`, стриминг) · Vercel
 
 ## Запуск
 
 ```bash
-# TBD
+npm install
+cp .env.example .env.local   # вписать ANTHROPIC_API_KEY
+npm run dev                  # http://localhost:3000
 ```
+
+## Где что менять
+
+| Что | Файл |
+|-----|------|
+| Тексты, примеры, роль ИИ (system prompt), список технологий | `src/config/site.ts` |
+| Цвета, шрифты, радиусы (для дизайнера) | `src/app/globals.css` → `:root` |
+| Вызов ИИ (модель, параметры) | `src/app/api/chat/route.ts` |
+| Чат-интерфейс | `src/components/Chat.tsx` |
 
 ## Чеклист подготовки
 

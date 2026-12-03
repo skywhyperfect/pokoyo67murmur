@@ -1,0 +1,143 @@
+@import "tailwindcss";
+
+/* Дизайн-токены. Дизайнеру достаточно поменять эти значения. */
+:root {
+  --salt: #eef3f1;    /* фон: солончаки Арала */
+  --river: #12324a;   /* текст и рамки: Сырдарья */
+  --sky: #d3e8f2;     /* мягкие панели */
+  --saffron: #f2b705; /* акцент: кнопки, фокус */
+  --saxaul: #5c6b3c;  /* второстепенный текст */
+  --paper: #ffffff;
+
+  --radius-lg: 28px;
+  --radius-sm: 14px;
+  --gutter: clamp(20px, 4vw, 56px);
+}
+
+@theme inline {
+  --font-display: var(--font-display);
+  --font-sans: var(--font-body);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--salt);
+  color: var(--river);
+  font-family: var(--font-body), system-ui, sans-serif;
+  font-size: 17px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3 { font-family: var(--font-display), sans-serif; margin: 0; }
+
+:focus-visible { outline: 3px solid var(--saffron); outline-offset: 3px; }
+
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+/* Шапка */
+.topbar {
+  display: flex; justify-content: space-between; align-items: baseline;
+  padding: 24px var(--gutter);
+}
+.wordmark { font-family: var(--font-display); font-weight: 700; font-size: 22px; }
+.team { color: var(--saxaul); font-size: 15px; }
+
+/* Первый экран */
+.hero {
+  display: grid; grid-template-columns: 1.05fr 1fr; gap: clamp(32px, 5vw, 80px);
+  align-items: center;
+  padding: clamp(24px, 6vh, 72px) var(--gutter) clamp(56px, 10vh, 120px);
+  min-height: calc(100svh - 80px);
+}
+.hero h1 {
+  font-size: clamp(40px, 5.6vw, 84px);
+  font-weight: 700; line-height: 1.02; letter-spacing: -0.03em;
+  max-width: 13ch; text-wrap: balance;
+}
+.lede { max-width: 46ch; margin: 28px 0 0; font-size: 19px; color: var(--saxaul); }
+
+/* Чат */
+.chat {
+  display: flex; flex-direction: column;
+  height: min(620px, 72svh);
+  background: var(--paper);
+  border: 3px solid var(--river);
+  border-radius: var(--radius-lg);
+  box-shadow: 10px 10px 0 var(--river);
+  overflow: hidden;
+  animation: rise 600ms cubic-bezier(.2,.8,.2,1) both;
+}
+@keyframes rise { from { opacity: 0; transform: translateY(24px); } }
+
+.chat-log { flex: 1; overflow-y: auto; padding: 24px; display: flex; flex-direction: column; gap: 12px; }
+
+.chat-empty { margin: auto 0 0; }
+.chat-empty p { margin: 0 0 14px; color: var(--saxaul); }
+.chat-examples { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.chat-examples button {
+  font: inherit; font-size: 15px; text-align: left; cursor: pointer;
+  color: var(--river); background: var(--sky);
+  border: 0; border-radius: var(--radius-sm); padding: 10px 14px;
+  transition: background 150ms;
+}
+.chat-examples button:hover { background: #bcdcec; }
+
+.bubble { max-width: 85%; padding: 12px 16px; border-radius: var(--radius-sm); white-space: pre-wrap; }
+.bubble-user { align-self: flex-end; background: var(--river); color: var(--paper); }
+.bubble-assistant { align-self: flex-start; background: var(--sky); }
+.bubble-error { background: #fbe3cf; color: #7a2e00; }
+
+.typing { display: inline-block; width: 28px; height: 10px;
+  background: radial-gradient(circle, var(--river) 3px, transparent 4px) 0 50% / 10px 10px repeat-x;
+  animation: blink 1s steps(3) infinite; }
+@keyframes blink { 50% { opacity: .3; } }
+
+.chat-form { display: flex; gap: 10px; padding: 14px; border-top: 3px solid var(--river); background: var(--salt); }
+.chat-form textarea {
+  flex: 1; resize: none; font: inherit; color: var(--river);
+  background: var(--paper); border: 2px solid var(--river); border-radius: var(--radius-sm);
+  padding: 12px 14px;
+}
+.chat-form button {
+  font-family: var(--font-display); font-weight: 500; font-size: 15px; cursor: pointer;
+  color: var(--river); background: var(--saffron);
+  border: 2px solid var(--river); border-radius: var(--radius-sm); padding: 0 20px;
+  transition: transform 120ms;
+}
+.chat-form button:active:not(:disabled) { transform: translate(2px, 2px); }
+.chat-form button:disabled { opacity: .5; cursor: not-allowed; }
+
+/* Как работает */
+.steps { padding: clamp(56px, 10vh, 120px) var(--gutter); background: var(--river); color: var(--salt); }
+.steps h2 { font-size: clamp(28px, 3vw, 44px); letter-spacing: -0.02em; margin-bottom: 48px; }
+.steps ol { list-style: none; padding: 0; margin: 0; counter-reset: step;
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; }
+.steps li { counter-increment: step; }
+.steps li::before {
+  content: counter(step); display: block;
+  font-family: var(--font-display); font-weight: 700; font-size: 72px; line-height: 1;
+  color: var(--saffron); margin-bottom: 16px;
+}
+.steps h3 { font-size: 20px; margin-bottom: 8px; }
+.steps p { margin: 0; max-width: 32ch; color: var(--sky); }
+
+/* Подвал */
+.footer { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; flex-wrap: wrap;
+  padding: 48px var(--gutter); }
+.footer h2 { font-size: 16px; margin-bottom: 12px; }
+.stack { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.stack li { border: 2px solid var(--river); border-radius: 999px; padding: 4px 14px; font-size: 14px; }
+.credit { margin: 0; color: var(--saxaul); font-size: 14px; }
+
+@media (max-width: 860px) {
+  .hero { grid-template-columns: 1fr; min-height: 0; }
+  .chat { box-shadow: 6px 6px 0 var(--river); }
+  .steps ol { grid-template-columns: 1fr; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
