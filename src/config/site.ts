@@ -27,5 +27,5 @@ export const site = {
   ],
 
   // Обязательное требование трека: открыто указать инструменты.
-  stack: ["Next.js", "Tailwind CSS", "Gemini API (Google)", "Vercel", "Claude Code", "Figma"],
+  stack: ["Next.js", "Tailwind CSS", "Gemini API (Google)", "Vercel", "Claude Code"],
 } as const;

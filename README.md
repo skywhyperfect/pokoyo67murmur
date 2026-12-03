@@ -21,8 +21,8 @@ _(обязательный пункт для жюри — заполняем п�
 
 | Участник | Роль | Стек |
 |----------|------|------|
-| skywhyperfect | Код, GitHub | _TBD_ |
-| _тиммейт_ | Дизайн | Figma |
+| skywhyperfect | Весь код и интерфейс, GitHub | Next.js, Gemini API, Claude Code |
+| _тиммейт_ | Презентация и питч | _TBD_ |
 
 ## Идея
 
@@ -48,7 +48,7 @@ npm run dev                  # http://localhost:3000
 | Что | Файл |
 |-----|------|
 | Тексты, примеры, роль ИИ (system prompt), список технологий | `src/config/site.ts` |
-| Цвета, шрифты, радиусы (для дизайнера) | `src/app/globals.css` → `:root` |
+| Цвета, шрифты, радиусы  | `src/app/globals.css` → `:root` |
 | Вызов ИИ (модель, параметры) | `src/app/api/chat/route.ts` |
 | Чат-интерфейс | `src/components/Chat.tsx` |
 
