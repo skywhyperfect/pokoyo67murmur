@@ -3,6 +3,9 @@ import { site } from "@/config/site";
 
 // Бесплатный тариф Gemini API. Модель можно сменить через GEMINI_MODEL в .env.local.
 const MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+// Если основная модель перегружена (503) или упёрлась в лимит (429) — пробуем запасные.
+const FALLBACK_MODELS = ["gemini-3.1-flash-lite", "gemini-flash-lite-latest", "gemini-3.5-flash"];
+const RETRYABLE = new Set([429, 500, 503]);
 
 type ChatMessage = { role: "user" | "assistant"; content: string };
 
@@ -28,18 +31,34 @@ export async function POST(request: Request) {
 
   const stream = new ReadableStream({
     async start(controller) {
-      try {
-        const response = await ai.models.generateContentStream({
-          model: MODEL,
-          contents: messages.slice(-20).map((m) => ({
-            role: m.role === "assistant" ? "model" : "user",
-            parts: [{ text: m.content }],
-          })),
-          config: { systemInstruction: site.systemPrompt },
-        });
+      const contents = messages.slice(-20).map((m) => ({
+        role: m.role === "assistant" ? "model" : "user",
+        parts: [{ text: m.content }],
+      }));
+      const models = [MODEL, ...FALLBACK_MODELS.filter((m) => m !== MODEL)];
 
-        for await (const chunk of response) {
-          if (chunk.text) controller.enqueue(encoder.encode(chunk.text));
+      try {
+        for (let i = 0; ; i++) {
+          let sent = false;
+          try {
+            const response = await ai.models.generateContentStream({
+              model: models[i],
+              contents,
+              config: { systemInstruction: site.systemPrompt },
+            });
+            for await (const chunk of response) {
+              if (chunk.text) {
+                controller.enqueue(encoder.encode(chunk.text));
+                sent = true;
+              }
+            }
+            break;
+          } catch (err) {
+            // Повторяем на другой модели, только если пользователь ещё ничего не увидел.
+            const status = err instanceof ApiError ? err.status : 0;
+            if (sent || !RETRYABLE.has(status) || i === models.length - 1) throw err;
+            console.warn(`Gemini ${models[i]} → ${status}, пробую ${models[i + 1]}`);
+          }
         }
       } catch (err) {
         console.error(err);
