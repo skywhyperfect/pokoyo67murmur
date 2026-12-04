@@ -22,6 +22,7 @@ export const satSites: SatSite[] = [
       { date: "2024-01-15", layer: "S30", note: "ледостав" },
       { date: "2024-02-09", layer: "S30" },
       { date: "2024-03-15", layer: "S30", note: "лёд сошёл" },
+      { date: "2025-07-13", layer: "S30", note: "лето, межень" },
     ],
   },
   {

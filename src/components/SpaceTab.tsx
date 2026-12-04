@@ -2,11 +2,14 @@
 
 import { useState } from "react";
 import type { SatAnalysis } from "@/app/api/satellite/route";
-import { satSites, snapshotUrl } from "@/data/satellite";
+import { satSites as allSites, snapshotUrl } from "@/data/satellite";
 import { jamSites } from "@/data/syr";
 import { newIncident, type Incident } from "@/lib/incidents";
 import { computeRisk, isThaw, koksaraiExcess, levelLabel, type Scenario } from "@/lib/risk";
 import { ScenarioControls } from "./HqTab";
+
+// Показываем только участки, для которых уже подобраны чистые снимки.
+const satSites = allSites.filter((s) => s.frames.length > 0);
 
 export function SpaceTab({
   scenario,
