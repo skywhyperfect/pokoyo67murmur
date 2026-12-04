@@ -181,7 +181,7 @@ export function CitizenTab({
             <dd>{t(v.roadRiskKk, v.roadRiskRu)}</dd>
           </dl>
           {alert && <p className="wa-bubble wa-inline">{alert[lang]}</p>}
-          <a className="wa-send wa-share" href={waShareLink(vName, villageId, shareText, lang)} target="_blank" rel="noreferrer">
+          <a className="wa-send wa-share" href={waShareLink(vName, villageId, shareText, lang, !!alert)} target="_blank" rel="noreferrer">
             {alert ? t("Ескертуді көршілерге WhatsApp арқылы жіберу", "Переслать оповещение соседям в WhatsApp") : t("Жағдайды көршілерге WhatsApp арқылы жіберу", "Переслать обстановку соседям в WhatsApp")}
           </a>
 
