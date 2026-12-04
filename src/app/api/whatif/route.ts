@@ -1,12 +1,13 @@
 import { Type } from "@google/genai";
 import { AIR_TEMP, DISCHARGE, KOKSARAI, SHYMKENT_TEMP, TEMP_DROP, jamSites } from "@/data/syr";
+import { parseWhatIf } from "@/lib/fallback";
 import { geminiErrorMessage, getAi, withFallback } from "@/lib/gemini";
 import { sanitizeScenario, type Scenario } from "@/lib/risk";
 
 // Агент «Что будет, если…»: вводная словами (рус/каз) → ИИ переводит её в параметры сценария.
 // Дальше риск пересчитывают те же правила — ИИ не рисует зону затопления сам.
 
-export type WhatIfResponse = { scenario?: Scenario; changesRu?: string[]; error?: string };
+export type WhatIfResponse = { scenario?: Scenario; changesRu?: string[]; cached?: boolean; error?: string };
 
 const schema = {
   type: Type.OBJECT,
@@ -37,7 +38,7 @@ export async function POST(request: Request) {
   if (!text.trim()) return Response.json({ error: "Напишите вводную." }, { status: 400 });
 
   const ai = getAi();
-  if (!ai) return Response.json({ error: "Нет ключа API." }, { status: 500 });
+  if (!ai) return Response.json({ ...parseWhatIf(text, current), cached: true } satisfies WhatIfResponse);
 
   const { photoVillages, ...params } = current;
   const prompt = `Текущие параметры модели паводка на Сырдарье: ${JSON.stringify(params)}
@@ -63,7 +64,8 @@ export async function POST(request: Request) {
       changesRu: Array.isArray(out.changesRu) ? out.changesRu.map(String).slice(0, 8) : [],
     } satisfies WhatIfResponse);
   } catch (err) {
-    console.error(err);
-    return Response.json({ error: geminiErrorMessage(err) }, { status: 502 });
+    // ИИ недоступен — разбираем вводную простыми правилами (числа и ключевые слова).
+    console.warn("whatif fallback:", geminiErrorMessage(err));
+    return Response.json({ ...parseWhatIf(text, current), cached: true } satisfies WhatIfResponse);
   }
 }

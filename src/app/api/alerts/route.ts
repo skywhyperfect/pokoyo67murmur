@@ -1,6 +1,7 @@
 import { Type } from "@google/genai";
 import { jamSites } from "@/data/syr";
 import { geminiErrorMessage, getAi, withFallback } from "@/lib/gemini";
+import { templateAlerts } from "@/lib/fallback";
 import { computeRisk, levelLabel, sanitizeScenario, zoneOf, type Scenario } from "@/lib/risk";
 
 // ИИ НЕ решает, где опасно: риск пересчитывается здесь же правилами (клиенту не доверяем).
@@ -80,7 +81,7 @@ export async function POST(request: Request) {
 Сёла под угрозой (данные правил): ${JSON.stringify(facts)}`;
 
   const ai = getAi();
-  if (!ai) return Response.json({ summary: [], alerts: [], error: "Нет ключа API." } satisfies AlertsResponse, { status: 500 });
+  if (!ai) return Response.json({ ...templateAlerts(targets), cached: true } satisfies AlertsResponse);
 
   try {
     const res = await withFallback((model) =>
@@ -96,6 +97,8 @@ export async function POST(request: Request) {
     return Response.json({ summary: (data.summary ?? []).slice(0, 3), alerts } satisfies AlertsResponse);
   } catch (err) {
     console.error(err);
-    return Response.json({ summary: [], alerts: [], error: geminiErrorMessage(err) } satisfies AlertsResponse, { status: 502 });
+    // ИИ недоступен — шаблонные оповещения из тех же фактов, чтобы рассылка не встала.
+    console.warn("alerts fallback:", geminiErrorMessage(err));
+    return Response.json({ ...templateAlerts(targets), cached: true } satisfies AlertsResponse);
   }
 }

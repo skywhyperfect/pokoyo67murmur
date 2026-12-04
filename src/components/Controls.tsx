@@ -186,6 +186,7 @@ export function WhatIf({ scenario, setScenario }: { scenario: Scenario; setScena
           ))}
         </ul>
       )}
+      {result?.cached && <p className="muted">Gemini недоступен — вводную разобрали простыми правилами.</p>}
       <p className="muted">ИИ только переводит вводную в параметры. Зону затопления пересчитывают прозрачные правила.</p>
     </div>
   );

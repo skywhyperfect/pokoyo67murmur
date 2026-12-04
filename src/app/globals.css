@@ -254,6 +254,7 @@ h1, h2, h3 { font-family: var(--font-display), sans-serif; margin: 0; }
 .ice-index span { position: relative; }
 .sat-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 .sat-frame { margin: 0; }
+.sat-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 10px; align-items: start; }
 .sat-frame img { display: block; width: 100%; aspect-ratio: 8 / 5; object-fit: cover; border-radius: var(--radius-sm); background: var(--sky); }
 .sat-frame figcaption { font-size: 13px; color: var(--saxaul); margin-top: 6px; }
 .sat-strip { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -326,7 +327,7 @@ h1, h2, h3 { font-family: var(--font-display), sans-serif; margin: 0; }
 
 
 @media (max-width: 860px) {
-  .hq-body, .alerts, .space, .citizen, .tabs, .kpis, .controls, .controls-group, .posts { grid-template-columns: 1fr; }
+  .hq-body, .alerts, .space, .citizen, .tabs, .kpis, .controls, .controls-group, .posts, .sat-pair { grid-template-columns: 1fr; }
 
   .hero { grid-template-columns: 1fr; min-height: 0; }
   .chat { box-shadow: 6px 6px 0 var(--river); }

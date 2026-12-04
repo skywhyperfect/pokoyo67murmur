@@ -89,7 +89,7 @@ export function SpaceTab({
       <div className="space">
         <div className="card sat">
           <div className="sat-head">
-            <h3>Спутниковый ИИ-детектор заторов</h3>
+            <h3>Спутниковый ИИ-детектор: сравнение с летним руслом</h3>
             <select
               value={siteId}
               onChange={(e) => {
@@ -108,14 +108,21 @@ export function SpaceTab({
 
           {frame ? (
             <>
-              <figure className="sat-frame">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={snapshotUrl(site, frame.date, frame.layer)} alt={`Снимок Сырдарьи, ${site.nameKk}, ${frame.date}`} />
-                <figcaption>
-                  {frame.date} · {frame.layer === "S30" ? "Sentinel-2" : "Landsat"} (HLS, 30 м) · NASA Worldview
-                  {frame.note ? ` · ${frame.note}` : ""}
-                </figcaption>
-              </figure>
+              <div className="sat-pair">
+                <figure className="sat-frame sat-baseline">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={snapshotUrl(site, site.baseline.date, site.baseline.layer, 480, 300)} alt={`Эталон: ${site.nameKk} летом ${site.baseline.date}`} />
+                  <figcaption>Эталон: лето {site.baseline.date}, обычное русло</figcaption>
+                </figure>
+                <figure className="sat-frame">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={snapshotUrl(site, frame.date, frame.layer)} alt={`Снимок Сырдарьи, ${site.nameKk}, ${frame.date}`} />
+                  <figcaption>
+                    {frame.date} · {frame.layer === "S30" ? "Sentinel-2" : "Landsat"} (HLS, 30 м) · NASA Worldview
+                    {frame.note ? ` · ${frame.note}` : ""}
+                  </figcaption>
+                </figure>
+              </div>
               <div className="sat-strip" role="group" aria-label="Даты снимков">
                 {site.frames.map((f, i) => (
                   <button key={f.date} type="button" aria-pressed={i === frameIdx} onClick={() => setFrameIdx(i)}>
@@ -142,6 +149,7 @@ export function SpaceTab({
                       </p>
                       <p>{current.result.findingsRu}</p>
                       <p className="muted">{current.result.findingsKk}</p>
+                      {current.result.cached && <p className="muted">Gemini сейчас недоступен — показан сохранённый анализ этого кадра.</p>}
                       {current.raised && (
                         <p className="raised">
                           ИИ автоматически поднял тревогу: затор «{jamSites.find((j) => j.id === site.jamSiteId)?.label}» добавлен в сценарий,

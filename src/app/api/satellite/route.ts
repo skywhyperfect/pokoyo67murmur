@@ -1,4 +1,5 @@
 import { Type } from "@google/genai";
+import { satCache } from "@/data/sat-cache";
 import { satSites, snapshotUrl } from "@/data/satellite";
 import { geminiErrorMessage, getAi, withFallback } from "@/lib/gemini";
 
@@ -14,6 +15,7 @@ export type SatAnalysis = {
   confidence: number;
   findingsRu: string;
   findingsKk: string;
+  cached?: boolean;
   error?: string;
 };
 
@@ -44,15 +46,21 @@ export async function POST(request: Request) {
   const site = satSites.find((s) => s.id === siteId);
   if (!site || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return Response.json({ error: "Неверный участок или дата." }, { status: 400 });
 
+  const cached = satCache[`${site.id}|${date}`];
   const ai = getAi();
-  if (!ai) return Response.json({ error: "Нет ключа API." }, { status: 500 });
+  if (!ai) return cached ? Response.json({ ...cached, cached: true }) : Response.json({ error: "Нет ключа API." }, { status: 500 });
 
-  let image: string;
-  try {
-    const img = await fetch(snapshotUrl(site, date, layer), { signal: AbortSignal.timeout(25_000) });
+  const load = async (d: string, l: "S30" | "L30") => {
+    const img = await fetch(snapshotUrl(site, d, l), { signal: AbortSignal.timeout(25_000) });
     if (!img.ok) throw new Error(String(img.status));
-    image = Buffer.from(await img.arrayBuffer()).toString("base64");
+    return Buffer.from(await img.arrayBuffer()).toString("base64");
+  };
+  let image: string;
+  let baseline: string;
+  try {
+    [baseline, image] = await Promise.all([load(site.baseline.date, site.baseline.layer), load(date, layer)]);
   } catch {
+    if (cached) return Response.json({ ...cached, cached: true });
     return Response.json({ error: "Снимок NASA сейчас недоступен. Попробуйте ещё раз." }, { status: 502 });
   }
 
@@ -64,12 +72,16 @@ export async function POST(request: Request) {
           {
             role: "user",
             parts: [
+              { text: `СНИМОК 1 — эталон: тот же участок летом в межень (${site.baseline.date}), река в своём обычном русле.` },
+              { inlineData: { mimeType: "image/jpeg", data: baseline } },
+              { text: `СНИМОК 2 — анализируемая дата ${date}.` },
               { inlineData: { mimeType: "image/jpeg", data: image } },
               {
-                text: `Спутниковый снимок (Sentinel-2/Landsat HLS, натуральные цвета, ~30 м/пиксель, ширина кадра ~20 км) участка реки Сырдарья «${site.nameKk}», Кызылординская область, дата ${date}.
-Ты — аналитик ДЧС. Оцени ледовую обстановку: долю русла подо льдом (лёд — белый/светло-серый, открытая вода — тёмная/зеленовато-серая), признаки ледового затора и выхода воды из русла.
-Учитывай: зимой снег на берегах тоже белый — не путай его со льдом в русле. Если река не видна (облака, сплошной снег) — usable=false.
-Будь осторожен: если признаки неочевидны, jamSigns=false и низкая уверенность. Не выдумывай.`,
+                text: `Оба снимка: Sentinel-2/Landsat HLS, натуральные цвета, ~30 м/пиксель, кадр ~20 км, участок Сырдарьи «${site.nameKk}», Кызылординская область.
+Ты — аналитик ДЧС. Сравни СНИМОК 2 с эталоном. Главное: занимает ли вода или лёд на снимке 2 заметно БОЛЬШУЮ площадь, чем русло на эталоне
+(широкое белое/серое ледяное поле или тёмная вода там, где летом сухая пойма, поля или берег) — это выход воды/льда из русла (floodSigns) и признак затора выше по течению (jamSigns).
+Тонкий снег ровным слоем на полях и степи — не лёд в русле, его не считай. Если река на снимке 2 не видна (облака, дымка) — usable=false.
+Оцени долю русла подо льдом. В findingsRu опиши, ГДЕ на кадре (север/юг/восток/запад) и насколько вода/лёд вышли за летнее русло. Не выдумывай.`,
               },
             ],
           },
@@ -80,6 +92,8 @@ export async function POST(request: Request) {
     return Response.json(JSON.parse(res.text ?? "{}") as SatAnalysis);
   } catch (err) {
     console.error(err);
+    // Gemini недоступен — отдаём сохранённый анализ этого же кадра (помечен cached).
+    if (cached) return Response.json({ ...cached, cached: true });
     return Response.json({ error: geminiErrorMessage(err) }, { status: 502 });
   }
 }

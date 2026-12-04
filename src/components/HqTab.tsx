@@ -191,6 +191,7 @@ export function HqTab({
                     <li key={s}>{s}</li>
                   ))}
                 </ol>
+                {alerts.cached && <p className="ai-note">Gemini недоступен — тексты собраны по шаблону из тех же фактов. Рассылка не встаёт.</p>}
                 <p className="ai-note">Риск посчитали правила по данным гидропостов. ИИ объясняет и пишет тексты — решение за ДЧС.</p>
               </div>
               {alerts.alerts.length > 0 && <PhoneAlert alerts={alerts.alerts} villageId={selected} onVillage={setSelected} />}
