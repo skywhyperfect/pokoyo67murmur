@@ -46,7 +46,9 @@ export function parseWhatIf(text: string, cur: Scenario): { scenario: Scenario; 
   const cold = num(/(-?\d{1,2})\s*-?\s*(?:ке|ге|қа|ға)?\s*дейін[^.,]*суыт/) ?? num(new RegExp(`похолод${L}[^\\d-]*(-?\\d{1,2})`));
   if (cold !== null) {
     next.airTempC = -Math.abs(cold);
-    next.tempDropC = Math.max(0, cur.airTempC - next.airTempC);
+    // «после оттепели» — до похолодания было около +2 °C.
+    const thawBefore = /оттепел|жылымық/i.test(text);
+    next.tempDropC = Math.max(0, (thawBefore ? 2 : cur.airTempC) - next.airTempC);
   }
   if (/аномал|ледник|ливн|мұздық/.test(t)) next.climate = "anomaly";
   if (/почв[а-я]*\s*(пере)?насыщ|насыщ[а-я]*\s*почв|топырақ[а-яәіңғүұқөһ]*\s*қаны/.test(t)) next.soilSaturated = true;
