@@ -3,7 +3,8 @@
 // Leaflet читает window при импорте — этот модуль грузится только через
 // next/dynamic(..., { ssr: false }) из клиентского компонента (см. HqTab).
 import "leaflet/dist/leaflet.css";
-import { CircleMarker, MapContainer, Polyline, TileLayer, Tooltip } from "react-leaflet";
+import { CircleMarker, MapContainer, Polyline, Rectangle, TileLayer, Tooltip } from "react-leaflet";
+import { paddies, paddyStatusLabel } from "@/data/paddies";
 import { posts, villages as allVillages } from "@/data/syr";
 import { useLang } from "@/lib/i18n";
 import type { Incident } from "@/lib/incidents";
@@ -31,12 +32,15 @@ export default function FloodMap({
   selected,
   onSelect,
   incidents = [],
+  bufferIds = null,
 }: {
   villages: VillageRisk[];
   readings: PostReading[];
   selected: string | null;
   onSelect: (id: string) => void;
   incidents?: Incident[];
+  /** Режим «Буфер рисовых чеков»: какие массивы выбраны (null — режим выключен). */
+  bufferIds?: string[] | null;
 }) {
   const { lang, t } = useLang();
   const sel = allVillages.find((v) => v.id === selected);
@@ -49,6 +53,33 @@ export default function FloodMap({
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
+
+      {/* Массивы рисовых чеков: видны только в режиме буфера; выбранные подсвечены бирюзовым. */}
+      {bufferIds &&
+        paddies.map((p) => {
+          const on = bufferIds.includes(p.id);
+          const bad = p.status === "dam_damaged" || p.status === "sown";
+          return (
+            <Rectangle
+              key={`${p.id}-${on}`}
+              bounds={[
+                [p.lat - 0.06, p.lon - 0.09],
+                [p.lat + 0.06, p.lon + 0.09],
+              ]}
+              pathOptions={{
+                color: on ? "#0f6e63" : bad ? "#c92a2a" : "#6b7f86",
+                weight: on ? 3 : 1.5,
+                dashArray: on ? undefined : "4 4",
+                fillColor: on ? "#1f9e8f" : "#ffffff",
+                fillOpacity: on ? 0.55 : 0.15,
+              }}
+            >
+              <Tooltip permanent={on} direction="left">
+                №{p.no} {lang === "kk" ? p.nameKk : p.nameRu} — {paddyStatusLabel[p.status][lang]}
+              </Tooltip>
+            </Rectangle>
+          );
+        })}
 
       {readings.map((r) => {
         const p = posts.find((x) => x.id === r.id)!;

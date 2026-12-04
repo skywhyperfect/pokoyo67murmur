@@ -177,10 +177,15 @@ export function waveHoursTo(km: number, s: Scenario) {
   return Math.round(open + iced);
 }
 
-export function computeRisk(s: Scenario) {
+/** Отвод части расхода в рисовые чеки: снимает m3s со всех сёл и постов ниже точки km. */
+export type Diversion = { km: number; m3s: number };
+
+export function computeRisk(s: Scenario, diversions: Diversion[] = []) {
   const jam = jamSites.find((j) => j.id === s.jamSite && j.riverKm >= 0);
   const inflow = inflowOf(s);
   const effectiveQ = inflow.total;
+  /** Расход у точки реки с учётом отводов выше по течению. */
+  const qAt = (km: number) => effectiveQ - diversions.reduce((sum, d) => sum + (d.km < km ? d.m3s : 0), 0);
   const ice = iceIndexOf(s);
 
   const vr = villages.map((v): VillageRisk => {
@@ -197,12 +202,13 @@ export function computeRisk(s: Scenario) {
     //    Шуга забивает русло в нижнем течении — ещё −15%.
     const shugaClog = ice.kind === "shuga" && ice.value >= 60 && v.riverKm >= ICE_FROM_KM;
     const capacity = Math.round(v.capacityM3s * (s.soilSaturated ? 0.9 : 1) * (shugaClog ? 0.85 : 1));
-    const excess = effectiveQ - capacity;
+    const qHere = qAt(v.riverKm);
+    const excess = qHere - capacity;
     parts.q = excess <= 0 ? 0 : excess <= 300 ? 1 : excess <= 700 ? 2 : 3;
     if (parts.q > 0)
       add(
-        `расход ${effectiveQ} м³/с выше пропускной способности русла у села (~${capacity}${shugaClog ? ", русло забито шугой" : ""}) на ${excess}`,
-        `су шығыны ${effectiveQ} м³/с арнаның өткізу қабілетінен (~${capacity}${shugaClog ? ", арна шугамен бітелген" : ""}) ${excess}-ке артық`,
+        `расход ${qHere} м³/с выше пропускной способности русла у села (~${capacity}${shugaClog ? ", русло забито шугой" : ""}) на ${excess}`,
+        `су шығыны ${qHere} м³/с арнаның өткізу қабілетінен (~${capacity}${shugaClog ? ", арна шугамен бітелген" : ""}) ${excess}-ке артық`,
       );
 
     // 2. Ледовый затор ниже по течению создаёт подпор: вода поднимается выше затора.
@@ -249,7 +255,8 @@ export function computeRisk(s: Scenario) {
   // Ниже затора вода задержана — падение видит ближайший пост ниже по течению.
   const firstBelowJam = jam ? posts.find((p) => p.riverKm > jam.riverKm) : undefined;
   const pr = posts.map((p): PostReading => {
-    const expectedCm = Math.round(p.baseCm + (p.kCmPer100 * (effectiveQ - 1000)) / 100);
+    const qPost = qAt(p.riverKm);
+    const expectedCm = Math.round(p.baseCm + (p.kCmPer100 * (qPost - 1000)) / 100);
     let jamCm = 0;
     let slow = 1;
     if (jam) {
@@ -263,7 +270,7 @@ export function computeRisk(s: Scenario) {
     }
     const levelCm = expectedCm + jamCm;
     const iced = p.riverKm >= ICE_FROM_KM && iceOn(s.airTempC);
-    const velocityMs = Math.round((0.8 + 0.0004 * (effectiveQ - 1000)) * slow * (iced ? 0.8 : 1) * 100) / 100;
+    const velocityMs = Math.round((0.8 + 0.0004 * (qPost - 1000)) * slow * (iced ? 0.8 : 1) * 100) / 100;
     const waterTempC = s.airTempC <= 0 ? (ice.kind === "shuga" ? -0.1 : 0.2) : Math.round(Math.min(14, s.airTempC * 0.6) * 10) / 10;
     return {
       id: p.id,

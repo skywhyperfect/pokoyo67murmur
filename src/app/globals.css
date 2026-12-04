@@ -202,6 +202,20 @@ select {
 .dispatcher-trace code { font-size: 12.5px; color: var(--river-deep); }
 .dispatcher-trace small { color: var(--ink-2); font-size: 12.5px; margin-left: auto; }
 .dispatcher-answer { white-space: pre-wrap; font-size: 15px; line-height: 1.55; }
+.buffer { display: grid; gap: 12px; }
+.buffer-result { display: grid; gap: 12px; }
+.buffer-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin: 0; }
+.buffer-kpis div { padding: 10px 12px; border-radius: var(--radius-sm); background: #dff3f1; }
+.buffer-kpis dt { font-size: 12.5px; color: var(--ink-2); }
+.buffer-kpis dd { margin: 2px 0 0; font-family: var(--font-display); font-weight: 700; font-size: 20px; color: var(--river-deep); }
+.buffer-ba { font-size: 14.5px; }
+.buffer-picks { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.buffer-picks li { display: flex; flex-wrap: wrap; gap: 2px 10px; align-items: baseline; padding: 6px 10px; border-radius: 8px; border: 1px solid #1f9e8f; background: var(--surface); font-size: 14px; }
+.buffer-picks small { color: var(--ink-2); margin-left: auto; font-size: 12.5px; }
+.buffer-no { font-weight: 700; color: #0f6e63; }
+.buffer-h { font-family: var(--font-display); font-size: 14px; margin-bottom: 4px; }
+.buffer-list { margin: 0; padding-left: 20px; display: grid; gap: 4px; font-size: 14px; }
+.whatif-changes-note { font-size: 14px; color: var(--river-deep); }
 .whatif-changes { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .whatif-changes li { font-size: 13px; font-weight: 600; padding: 4px 10px; border-radius: 8px; background: var(--river-soft); color: var(--river-deep); }
 .whatif-note { font-size: 12.5px; color: var(--ink-2); }

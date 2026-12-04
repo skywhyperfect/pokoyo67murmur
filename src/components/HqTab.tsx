@@ -15,6 +15,7 @@ import { PhoneAlert } from "./PhoneAlert";
 import { QrJoin } from "./QrJoin";
 import { TelegramSend } from "./TelegramSend";
 import { Dispatcher } from "./Dispatcher";
+import { BufferCard, type BufferState } from "./BufferCard";
 
 const FloodMap = dynamic(() => import("./FloodMap"), {
   ssr: false,
@@ -55,6 +56,7 @@ export function HqTab({
 }) {
   const { lang, t } = useLang();
   const [busy, setBusy] = useState(false);
+  const [buffer, setBuffer] = useState<BufferState>(null);
   // Проигрывание сценария по шагам: step = индекс текущего шага, null — не играет.
   const [step, setStep] = useState<number | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -113,7 +115,14 @@ export function HqTab({
         <div className="hq-stage">
           <WhatIf scenario={scenario} setScenario={setScenario} />
           <div className="map-wrap">
-            <FloodMap villages={risk.villages} readings={risk.posts} selected={selected} onSelect={setSelected} incidents={incidents} />
+            <FloodMap
+              villages={risk.villages}
+              readings={risk.posts}
+              selected={selected}
+              onSelect={setSelected}
+              incidents={incidents}
+              bufferIds={buffer && buffer.forKey === key ? buffer.selected.map((p) => p.id) : null}
+            />
             <dl className="map-kpis">
               <div className={atRisk.length ? "kpi-hot" : undefined}>
                 <dt>{t("ауыл қауіпте", "сёл под угрозой")}</dt>
@@ -307,6 +316,8 @@ export function HqTab({
       )}
 
       <Dispatcher scenario={scenario} />
+
+      <BufferCard scenario={scenario} buffer={buffer} setBuffer={setBuffer} />
 
       <div className="hq-detail">
         <div className="card">
