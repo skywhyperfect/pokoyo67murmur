@@ -673,3 +673,10 @@ h1, h2 { font-weight: 800; letter-spacing: -0.035em; }
 .rail-sub { margin: 2px 2px 8px 6px; padding-left: 6px; }
 .rail-subitem { padding: 6px 8px; white-space: nowrap; }
 @media (max-width: 720px) { .shell { grid-template-columns: minmax(0, 1fr); } }
+/* Крупнее подписи навигации */
+.shell { grid-template-columns: 148px minmax(0, 1fr); }
+.rail-item { font-size: 14px; }
+.rail-item svg { width: 24px; height: 24px; }
+.rail-subitem { font-size: 14px; padding: 7px 10px; }
+.hq-tab { font-size: 16.5px; padding: 11px 20px; }
+@media (max-width: 720px) { .shell { grid-template-columns: minmax(0, 1fr); } .rail-item { font-size: 12.5px; } .hq-tab { font-size: 15px; } }
