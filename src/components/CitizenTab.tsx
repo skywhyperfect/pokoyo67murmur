@@ -10,7 +10,7 @@ import type { AlertsState } from "./App";
 import { Chat } from "./Chat";
 import { formatPeak } from "./HqTab";
 import { templateAlerts } from "@/lib/fallback";
-import { waShareLink } from "@/lib/share";
+import { waShareLink, waSubscribeLink } from "@/lib/share";
 import { QrJoin } from "./QrJoin";
 import { Mascot } from "./Mascot";
 
@@ -156,6 +156,11 @@ export function CitizenTab({
         <a className="tg-link" href={`https://t.me/SyrSaqshysyBot?start=${villageId}`} target="_blank" rel="noreferrer">
           {t(`Telegram-ботқа жазылу: ${vName}`, `Подписаться в Telegram: ${vName}`)}
         </a>
+        {waSubscribeLink(villageId) && (
+          <a className="tg-link wa-link" href={waSubscribeLink(villageId)} target="_blank" rel="noreferrer">
+            {t(`WhatsApp-қа жазылу: ${vName}`, `Подписаться в WhatsApp: ${vName}`)}
+          </a>
+        )}
       </div>
 
       <div className="phone-frame">

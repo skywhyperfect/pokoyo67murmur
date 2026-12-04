@@ -625,3 +625,4 @@ h1, h2 { font-weight: 800; letter-spacing: -0.035em; }
 .about-hero .lede { color: var(--on-night-2); }
 .about-hero .cta { background: #fff; color: var(--river); }
 .about-hero .cta:hover:not(:disabled) { background: var(--sky); }
+.wa-link { background: #128c4a; }

@@ -55,3 +55,16 @@ create table if not exists public.bot_state (
   sent_at timestamptz not null default now()
 );
 alter table public.bot_state enable row level security;
+
+-- Подписчики WhatsApp-бота (Cloud API). Номер WhatsApp — персональные данные: в демо только номера команды
+-- с их согласия; «стоп» удаляет запись. last_in — последнее входящее сообщение (окно 24 ч у Meta).
+create table if not exists public.wa_subscribers (
+  wa_id text primary key check (wa_id ~ '^[0-9]{6,20}$'),
+  village_id text check (char_length(village_id) <= 40),
+  lang text not null default 'kk' check (lang in ('kk', 'ru')),
+  last_in timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+alter table public.wa_subscribers enable row level security;
+-- Политик нет: доступ только у сервера.

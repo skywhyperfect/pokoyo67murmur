@@ -6,22 +6,33 @@ import { rateLimited, tooMany } from "@/lib/ratelimit";
 import { computeRisk, sanitizeScenario, scenarioKey } from "@/lib/risk";
 import { getServerSupabase } from "@/lib/supabase";
 import { botLink, sendMessage, telegramEnabled } from "@/lib/telegram";
+import { waReplyButtons } from "@/lib/wabot";
+import { waButtons, waEnabled } from "@/lib/whatsapp";
 
-// Штаб → Telegram: рассылка оповещений подписчикам бота по их сёлам.
+// Штаб → Telegram и WhatsApp: рассылка оповещений подписчикам бота по их сёлам.
 // Риск пересчитывается здесь правилами (клиенту не доверяем). Текст ИИ берём, только если он подписан
 // нашим /api/alerts; иначе — шаблон из тех же фактов.
 export const maxDuration = 30;
 
-export type NotifyResponse = { enabled: boolean; subscribers: number; notified?: number; villages?: number; link: string; error?: string };
+export type NotifyResponse = {
+  enabled: boolean; subscribers: number; notified?: number; villages?: number; link: string; error?: string;
+  wa?: { enabled: boolean; subscribers: number; notified?: number; expired?: number };
+};
 
 async function countSubscribers() {
   const { count } = (await getServerSupabase()?.from("tg_subscribers").select("chat_id", { count: "exact", head: true }).not("village_id", "is", null)) ?? {};
   return count ?? 0;
 }
 
+async function countWa() {
+  if (!waEnabled()) return { enabled: false, subscribers: 0 };
+  const { count } = (await getServerSupabase()?.from("wa_subscribers").select("wa_id", { count: "exact", head: true }).not("village_id", "is", null)) ?? {};
+  return { enabled: true, subscribers: count ?? 0 };
+}
+
 export async function GET() {
-  const enabled = telegramEnabled() && getServerSupabase() !== null;
-  return Response.json({ enabled, subscribers: enabled ? await countSubscribers() : 0, link: botLink() } satisfies NotifyResponse, { headers: { "Cache-Control": "no-store" } });
+  const enabled = (telegramEnabled() || waEnabled()) && getServerSupabase() !== null;
+  return Response.json({ enabled, subscribers: enabled ? await countSubscribers() : 0, link: botLink(), wa: await countWa() } satisfies NotifyResponse, { headers: { "Cache-Control": "no-store" } });
 }
 
 /** Защита от двойного нажатия: одну и ту же обстановку не рассылаем чаще раза в минуту. */
@@ -30,7 +41,7 @@ let last = { key: "", at: 0 };
 export async function POST(request: Request) {
   if (rateLimited(request, "tg-notify", 6)) return tooMany();
   const db = getServerSupabase();
-  if (!telegramEnabled() || !db) return Response.json({ enabled: false, subscribers: 0, link: botLink() } satisfies NotifyResponse);
+  if (!(telegramEnabled() || waEnabled()) || !db) return Response.json({ enabled: false, subscribers: 0, link: botLink() } satisfies NotifyResponse);
 
   let body: { scenario?: unknown; alerts?: (Alert & { sig?: unknown })[] };
   try {
@@ -74,5 +85,21 @@ export async function POST(request: Request) {
     if (i + 25 < list.length) await new Promise((r) => setTimeout(r, 1000));
   }
 
-  return Response.json({ enabled: true, subscribers: await countSubscribers(), notified, villages: texts.size, link: botLink() } satisfies NotifyResponse);
+  // WhatsApp: оповещение с кнопками ответа. Cloud API пропускает свободные сообщения только тем,
+  // кто писал боту за последние 24 ч (иначе нужен одобренный шаблон) — таких считаем в expired.
+  const wa = await countWa();
+  if (wa.enabled) {
+    const { data: waSubs } = await db.from("wa_subscribers").select("wa_id, village_id, lang").in("village_id", [...texts.keys()]);
+    let ok = 0, expired = 0;
+    for (const s of (waSubs ?? []) as { wa_id: string; village_id: string; lang: Lang }[]) {
+      const a = texts.get(s.village_id)!;
+      const body = s.lang === "kk" ? `🚨 ТЖД ескертуі — «Сыр Сақшысы»\n\n${a.kk}\n\nЖауап беріңіз:` : `🚨 Оповещение ДЧС — «Сыр Сақшысы»\n\n${a.ru}\n\nОтветьте штабу:`;
+      const r = await waButtons(s.wa_id, body, waReplyButtons(s.lang));
+      if (r.ok) ok++;
+      else if (r.code === 131047) expired++;
+    }
+    Object.assign(wa, { notified: ok, expired });
+  }
+
+  return Response.json({ enabled: true, subscribers: await countSubscribers(), notified, villages: texts.size, link: botLink(), wa } satisfies NotifyResponse);
 }

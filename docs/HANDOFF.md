@@ -55,3 +55,8 @@
   `TOKEN=$(grep '^SUPABASE_ACCESS_TOKEN=' .env.local | cut -d= -f2-); curl -s -X POST https://api.supabase.com/v1/projects/ukwbvvfythszdkggbtoc/database/query -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"query":"delete from public.incidents;"}'`
 - Ключи только в `.env.local` и Vercel env; никогда не выводить. Supabase CLI: `supabase login` не работает (не TTY) — использовать `SUPABASE_ACCESS_TOKEN`.
 - Экономия токенов: `.claude/settings.local.json` (плагины/коннекторы/лишние скиллы выключены для проекта). Скриншоты — только когда нужны.
+
+## WhatsApp-бот (Cloud API) — код готов, включается переменными окружения
+- `src/lib/whatsapp.ts` (клиент), `src/lib/wabot.ts` (подписка «START <село>»/номер/название, кнопки «Я в безопасности / Нужна помощь / Обстановка» → `incidents`, вопросы → Покойо), webhook `src/app/api/whatsapp/route.ts`, рассылка — та же кнопка штаба (`/api/telegram/notify`). Таблица `wa_subscribers` применена.
+- Включить: в Vercel и `.env.local` — `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID`, `WHATSAPP_APP_SECRET` (без него webhook отвечает 403), `WHATSAPP_VERIFY_TOKEN` (уже в `.env.local`), `NEXT_PUBLIC_WA_NUMBER` (номер бота, для ссылки у жителя). В Meta: Webhook URL `https://pokoyo67murmur.vercel.app/api/whatsapp`, подписка на поле `messages`.
+- Ограничение Meta: свободные сообщения — только тем, кто писал боту за 24 ч; иначе нужен одобренный шаблон (в штабе считается как «прошло 24 ч»).

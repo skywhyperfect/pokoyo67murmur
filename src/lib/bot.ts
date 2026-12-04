@@ -46,7 +46,7 @@ export async function saveState(scenario: Scenario) {
   if (error) console.error("bot_state upsert", error.message);
 }
 
-async function addIncident(i: { source: "sos" | "safe" | "photo"; severity: "info" | "warn" | "danger"; villageId: string; title: string; detail: string }) {
+export async function addIncident(i: { source: "sos" | "safe" | "photo"; severity: "info" | "warn" | "danger"; villageId: string; title: string; detail: string }) {
   const v = villages.find((x) => x.id === i.villageId);
   const { error } = (await getServerSupabase()
     ?.from("incidents")
@@ -96,7 +96,7 @@ const villageKeyboard = (lang: Lang) => {
 const fmtTime = (iso: string) =>
   new Date(iso).toLocaleString("ru-RU", { timeZone: "Asia/Qyzylorda", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 
-async function statusText(villageId: string, lang: Lang) {
+export async function statusText(villageId: string, lang: Lang) {
   const { scenario, sentAt } = await getState();
   const vr = villageRisk(villageId, scenario);
   const when = sentAt
