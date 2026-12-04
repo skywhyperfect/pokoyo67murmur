@@ -1,12 +1,16 @@
 import { Chat } from "@/components/Chat";
 import { FloodApp } from "@/components/FloodApp";
 import { site } from "@/config/site";
+import { Tyrna } from "@/components/Tyrna";
 
 export default function Home() {
   return (
     <>
       <header className="topbar">
-        <span className="wordmark">{site.product}</span>
+        <span className="wordmark">
+          <Tyrna size={40} />
+          {site.product}
+        </span>
         <span className="team">команда {site.team}</span>
       </header>
 

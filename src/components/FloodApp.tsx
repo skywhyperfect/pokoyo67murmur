@@ -4,6 +4,8 @@ import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
 import { DISCHARGE, jamSites } from "@/data/syr";
 import { computeRisk, levelLabel, type Scenario } from "@/lib/risk";
+import type { AlertsResponse } from "@/app/api/alerts/route";
+import { PhoneAlert } from "./PhoneAlert";
 
 const FloodMap = dynamic(() => import("./FloodMap"), {
   ssr: false,
@@ -21,6 +23,28 @@ function formatPeak(h: number | null) {
 export function FloodApp() {
   const [scenario, setScenario] = useState<Scenario>({ dischargeM3s: DISCHARGE.normal, jamSite: "none" });
   const [selected, setSelected] = useState<string | null>(null);
+  const [result, setResult] = useState<(AlertsResponse & { forKey: string }) | null>(null);
+  const [busy, setBusy] = useState(false);
+  const scenarioKey = `${scenario.dischargeM3s}|${scenario.jamSite}`;
+  const stale = result !== null && result.forKey !== scenarioKey;
+
+  async function generate() {
+    setBusy(true);
+    try {
+      const res = await fetch("/api/alerts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ scenario }),
+      });
+      const data = (await res.json()) as AlertsResponse;
+      setResult({ ...data, forKey: scenarioKey });
+      if (data.alerts?.length) setSelected(data.alerts[0].villageId);
+    } catch {
+      setResult({ summary: [], alerts: [], error: "Нет связи с сервером. Попробуй снова.", forKey: scenarioKey });
+    } finally {
+      setBusy(false);
+    }
+  }
 
   const risk = useMemo(() => computeRisk(scenario), [scenario]);
   const sorted = useMemo(
@@ -76,9 +100,36 @@ export function FloodApp() {
         </div>
       </div>
 
-      <p className="hq-summary">
-        Қауіп аймағында / под угрозой: <strong>{atRisk.length}</strong> елді мекен, ≈{people.toLocaleString("ru-RU")} адам
-      </p>
+      <div className="hq-summary">
+        <p>
+          Қауіп аймағында / под угрозой: <strong>{atRisk.length}</strong> елді мекен, ≈{people.toLocaleString("ru-RU")} адам
+        </p>
+        <button type="button" className="cta" onClick={generate} disabled={busy || atRisk.length === 0}>
+          {busy ? "ИИ ескерту жазып жатыр… / ИИ пишет оповещения…" : "Ескерту жасау / Сформировать оповещения"}
+        </button>
+      </div>
+
+      {result && (
+        <div className={`alerts${stale ? " alerts-stale" : ""}`} aria-live="polite">
+          {stale && <p className="alerts-note">Сценарий өзгерді — қайта жасаңыз / Сценарий изменился — сформируйте заново</p>}
+          {result.error ? (
+            <p className="bubble bubble-error">{result.error}</p>
+          ) : (
+            <>
+              <div className="ai-summary">
+                <h3>ИИ сводка для штаба</h3>
+                <ol>
+                  {result.summary.map((s) => (
+                    <li key={s}>{s}</li>
+                  ))}
+                </ol>
+                <p className="ai-note">Риск посчитали правила по данным гидропостов. ИИ только объясняет и пишет тексты — решение за ДЧС.</p>
+              </div>
+              {result.alerts.length > 0 && <PhoneAlert alerts={result.alerts} villageId={selected} onVillage={setSelected} />}
+            </>
+          )}
+        </div>
+      )}
 
       <div className="hq-body">
         <FloodMap villages={risk.villages} readings={risk.posts} selected={selected} onSelect={setSelected} />
