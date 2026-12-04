@@ -745,3 +745,8 @@ h1, h2 { font-weight: 800; letter-spacing: -0.035em; }
 .zone-calm { border-left-color: #7b3fc4; }
 .app-zone.zone-calm { background: repeating-linear-gradient(135deg, #6a35b0 0 14px, #7b3fc4 14px 28px); }
 .lg-calm { background: transparent; border: 2px dashed #7b3fc4; box-sizing: border-box; }
+
+/* ---------- Склейка сигналов ---------- */
+.incident-count { display: inline-block; margin-left: 8px; padding: 1px 9px; border-radius: 999px; background: var(--risk-crit); color: #fff; font-weight: 800; animation: pop-in 380ms cubic-bezier(.34,1.56,.64,1) both; }
+.incident-safe .incident-count, .incident-info .incident-count { background: var(--risk-low); }
+.incident-group { box-shadow: 3px 3px 0 0 rgb(10 61 156 / 0.12), 6px 6px 0 0 rgb(10 61 156 / 0.06); }

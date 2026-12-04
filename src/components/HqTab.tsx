@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { AlertsResponse } from "@/app/api/alerts/route";
 import { objectLabel, objectLabelKk } from "@/data/syr";
 import { useLang } from "@/lib/i18n";
-import { sourceLabel, type Incident } from "@/lib/incidents";
+import { groupIncidents, sourceLabel, type Incident } from "@/lib/incidents";
 import { computeRisk, hoursToDanger, levelLabel, scenarioKey, zoneOf, type Scenario } from "@/lib/risk";
 import { replay2018 } from "@/lib/replay";
 import type { AlertsState } from "./App";
@@ -32,6 +32,8 @@ export function formatPeak(h: number | null, t: (kk: string, ru: string) => stri
   const d = Math.round(h / 24);
   return t(`~${d} күннен кейін`, `через ~${d} дн.`);
 }
+
+const hhmm = (at: number) => new Date(at).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
 
 export type HqView = "map" | "alerts" | "dispatcher" | "buffer" | "posts";
 
@@ -255,12 +257,18 @@ export function HqTab({
               <p className="muted">{t("Әзірге сигнал жоқ.", "Пока сигналов нет.")}</p>
             ) : (
               <ul>
-                {incidents.map((i) => (
-                  <li key={i.id} className={`incident incident-${i.severity}`}>
-                    <span className="incident-src">{sourceLabel[i.source][lang]}</span>
+                {groupIncidents(incidents).map((i) => (
+                  <li key={`${i.id}-${i.count}`} className={`incident incident-${i.severity}${i.count > 1 ? " incident-group" : ""}`}>
+                    <span className="incident-src">
+                      {sourceLabel[i.source][lang]}
+                      {i.count > 1 && <b className="incident-count">×{i.count}</b>}
+                    </span>
                     <strong>{i.title}</strong>
-                    <span>{i.detail}</span>
-                    <time>{new Date(i.at).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" })}</time>
+                    <span>{i.count > 1 ? t(`${i.count} растау — бір карточкаға біріктірілді`, `Несколько подтверждений: ${i.count} в одной карточке`) : i.detail}</span>
+                    <time>
+                      {i.count > 1 && hhmm(i.firstAt) !== hhmm(i.at) && `${hhmm(i.firstAt)}–`}
+                      {hhmm(i.at)}
+                    </time>
                   </li>
                 ))}
               </ul>
