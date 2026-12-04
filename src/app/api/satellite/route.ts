@@ -1,4 +1,5 @@
 import { Type } from "@google/genai";
+import { rateLimited, tooMany } from "@/lib/ratelimit";
 import { satCache } from "@/data/sat-cache";
 import { satSites, snapshotUrl } from "@/data/satellite";
 import { geminiErrorMessage, getAi, withFallback } from "@/lib/gemini";
@@ -56,6 +57,7 @@ export async function POST(request: Request) {
   // По умолчанию — заранее проверенный прогон (мгновенно, не тратит квоту, на защите без сюрпризов).
   // Живой анализ — по кнопке «Перепроверить вживую».
   if (cached && !live) return Response.json({ ...cached, mode: "saved" } satisfies SatAnalysis);
+  if (rateLimited(request, "satellite", 6)) return cached ? Response.json({ ...cached, cached: true, mode: "fallback" } satisfies SatAnalysis) : tooMany();
   const fallback = () => Response.json({ ...cached, cached: true, mode: "fallback" } satisfies SatAnalysis);
   const ai = getAi();
   if (!ai) return cached ? fallback() : Response.json({ error: "Нет ключа API." }, { status: 500 });

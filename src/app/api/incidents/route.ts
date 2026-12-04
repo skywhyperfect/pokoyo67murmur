@@ -1,4 +1,5 @@
 import { villages } from "@/data/syr";
+import { rateLimited, tooMany } from "@/lib/ratelimit";
 import { getServerSupabase, type IncidentRow } from "@/lib/supabase";
 
 // Общая лента сигналов в штаб: SOS и фото с телефона жителя видны на экране штаба.
@@ -26,6 +27,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  if (rateLimited(request, "incidents", 20)) return tooMany();
   const db = getServerSupabase();
   if (!db) return Response.json({ enabled: false });
 

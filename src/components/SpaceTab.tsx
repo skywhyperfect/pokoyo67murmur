@@ -132,7 +132,7 @@ export function SpaceTab({
     <section className="panel" aria-labelledby="space-title">
       <div className="panel-head">
         <h2 id="space-title">
-          {t("Болжам: 3–14 күн бұрын", "Прогноз за 3–14 дней")}
+          {t("Болжам: толқын ауылға жеткенге дейін күндер бұрын", "Прогноз: за дни до прихода волны к сёлам")}
         </h2>
         <span className="demo-badge">
           {t(

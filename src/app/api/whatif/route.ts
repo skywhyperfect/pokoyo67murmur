@@ -1,3 +1,4 @@
+import { rateLimited, tooMany } from "@/lib/ratelimit";
 import { Type } from "@google/genai";
 import { AIR_TEMP, DISCHARGE, KOKSARAI, SHYMKENT_TEMP, TEMP_DROP, jamSites } from "@/data/syr";
 import { parseWhatIf } from "@/lib/fallback";
@@ -27,6 +28,7 @@ const schema = {
 };
 
 export async function POST(request: Request) {
+  if (rateLimited(request, "whatif", 20)) return tooMany();
   let text = "";
   let current: Scenario;
   try {

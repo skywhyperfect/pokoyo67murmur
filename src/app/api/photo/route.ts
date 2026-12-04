@@ -1,3 +1,4 @@
+import { rateLimited, tooMany } from "@/lib/ratelimit";
 import { Type } from "@google/genai";
 import { villages } from "@/data/syr";
 import { geminiErrorMessage, getAi, withFallback } from "@/lib/gemini";
@@ -31,6 +32,7 @@ const schema = {
 const MAX_BYTES = 3_500_000; // лимит тела запроса Vercel ~4.5 МБ; клиент сжимает фото
 
 export async function POST(request: Request) {
+  if (rateLimited(request, "photo", 10)) return tooMany();
   let image = "";
   let mimeType = "image/jpeg";
   let villageName = "";

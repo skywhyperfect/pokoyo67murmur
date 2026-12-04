@@ -1,3 +1,4 @@
+import { rateLimited, tooMany } from "@/lib/ratelimit";
 import { Type } from "@google/genai";
 import { jamSites, objectLabelKk } from "@/data/syr";
 import { geminiErrorMessage, getAi, withFallback } from "@/lib/gemini";
@@ -43,6 +44,7 @@ const SYSTEM = `Ты — модуль оповещения системы «Сы
 Сводка для штаба: 3 пункта на русском, по приоритету, со ссылкой на сёла и причины; упомяни критические объекты (больницы, ЛЭП, скотомогильники — риск заражения воды сибирской язвой) и число домов с пожилыми/инвалидами для бригад.`;
 
 export async function POST(request: Request) {
+  if (rateLimited(request, "alerts", 15)) return tooMany();
   let scenario: Scenario | null = null;
   try {
     scenario = sanitizeScenario((await request.json())?.scenario);
