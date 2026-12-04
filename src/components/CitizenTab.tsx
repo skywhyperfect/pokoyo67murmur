@@ -28,6 +28,7 @@ async function compress(file: File): Promise<{ data: string; preview: string }> 
 
 export function CitizenTab({
   scenario,
+  setScenario,
   risk,
   selected,
   setSelected,
@@ -35,6 +36,7 @@ export function CitizenTab({
   addIncident,
 }: {
   scenario: Scenario;
+  setScenario: (s: Scenario) => void;
   risk: ReturnType<typeof computeRisk>;
   selected: string | null;
   setSelected: (id: string | null) => void;
@@ -71,6 +73,10 @@ export function CitizenTab({
       });
       const result = (await res.json()) as PhotoAssessment;
       setPhoto({ preview, result, busy: false });
+      // ИИ подтвердил серьёзную угрозу — это повышает риск села в формуле (+1).
+      if (!result.error && result.relevant && result.severity >= 4 && !scenario.photoVillages.includes(villageId)) {
+        setScenario({ ...scenario, photoVillages: [...scenario.photoVillages, villageId] });
+      }
       if (!result.error && result.relevant) {
         addIncident(
           newIncident({
@@ -160,7 +166,9 @@ export function CitizenTab({
                         <strong>Опасность {photo.result.severity}/5.</strong> {photo.result.summaryRu}
                       </p>
                       <p>{photo.result.adviceKk}</p>
-                      <p className="muted">Сигнал отправлен в штаб ДЧС.</p>
+                      <p className="muted">
+                        Сигнал отправлен в штаб ДЧС.{photo.result.severity >= 4 ? " Риск села повышен (+1 в формуле)." : ""}
+                      </p>
                     </>
                   )
                 )}

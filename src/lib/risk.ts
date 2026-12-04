@@ -2,23 +2,65 @@
 // риск считают прозрачные правила, ИИ только объясняет, находит признаки на снимках и доставляет.
 //
 // Интегральный индекс для села:
-//   R = Q(сброс + излишек Коксарая − пропускная способность русла)
+//   R = Q(расход у села − пропускная способность русла)
 //     + Ж(затор ниже по течению: 3 у села / 2 до 20 км / 1 до 50 км)
-//     + О(оттепель −2…+6 °C в нижнем течении, где стоит лёд: +1)
+//     + Л(ледовый индекс ≥ 60 — ледоход или шуга — в нижнем течении: +1)
 //     + Д(уязвимая дамба: +1, если вода уже поднимается)
+//     + Ф(фото жителя, ИИ подтвердил опасность ≥ 4/5: +1)
+//   Расход у сёл = сброс Шардары + излишек Коксарая + приток Арыса + климатическая добавка.
 //   0–1 низкий · 2 средний · 3 высокий · ≥4 критический
-import { AIR_TEMP, KOKSARAI, jamSites, posts, villages, type Village } from "@/data/syr";
+import { AIR_TEMP, DISCHARGE, KOKSARAI, SHYMKENT_TEMP, TEMP_DROP, jamSites, posts, villages, type Village } from "@/data/syr";
 
 export type Scenario = {
   dischargeM3s: number;
   jamSite: string;
   koksaraiPct: number;
   airTempC: number;
+  /** Похолодание за 3 суток, °C. */
+  tempDropC: number;
+  shymkentTempC: number;
+  climate: "norm" | "anomaly";
+  soilSaturated: boolean;
+  /** Сёла, где ИИ подтвердил опасность по фото жителей. */
+  photoVillages: string[];
 };
 
-export const scenarioKey = (s: Scenario) => `${s.dischargeM3s}|${s.jamSite}|${s.koksaraiPct}|${s.airTempC}`;
+export const defaultScenario: Scenario = {
+  dischargeM3s: DISCHARGE.normal,
+  jamSite: "none",
+  koksaraiPct: KOKSARAI.normal,
+  airTempC: AIR_TEMP.normal,
+  tempDropC: TEMP_DROP.normal,
+  shymkentTempC: SHYMKENT_TEMP.normal,
+  climate: "norm",
+  soilSaturated: false,
+  photoVillages: [],
+};
 
-export const defaultScenario: Scenario = { dischargeM3s: 1000, jamSite: "none", koksaraiPct: KOKSARAI.normal, airTempC: AIR_TEMP.normal };
+export const scenarioKey = (s: Scenario) =>
+  [s.dischargeM3s, s.jamSite, s.koksaraiPct, s.airTempC, s.tempDropC, s.shymkentTempC, s.climate, s.soilSaturated, s.photoVillages.join(",")].join("|");
+
+/** Приводит любой ввод (из браузера или от ИИ) к допустимому сценарию. */
+export function sanitizeScenario(raw: unknown, base: Scenario = defaultScenario): Scenario {
+  const b = (raw ?? {}) as Partial<Record<keyof Scenario, unknown>>;
+  const num = (v: unknown, r: { min: number; max: number }, d: number) => {
+    const n = Number(v);
+    return v === undefined || v === null || !Number.isFinite(n) ? d : Math.min(r.max, Math.max(r.min, Math.round(n)));
+  };
+  return {
+    dischargeM3s: Math.round(num(b.dischargeM3s, DISCHARGE, base.dischargeM3s) / DISCHARGE.step) * DISCHARGE.step,
+    jamSite: jamSites.some((j) => j.id === b.jamSite) ? String(b.jamSite) : base.jamSite,
+    koksaraiPct: num(b.koksaraiPct, KOKSARAI, base.koksaraiPct),
+    airTempC: num(b.airTempC, AIR_TEMP, base.airTempC),
+    tempDropC: num(b.tempDropC, TEMP_DROP, base.tempDropC),
+    shymkentTempC: num(b.shymkentTempC, SHYMKENT_TEMP, base.shymkentTempC),
+    climate: b.climate === "anomaly" || b.climate === "norm" ? b.climate : base.climate,
+    soilSaturated: typeof b.soilSaturated === "boolean" ? b.soilSaturated : base.soilSaturated,
+    photoVillages: Array.isArray(b.photoVillages)
+      ? b.photoVillages.filter((id): id is string => villages.some((v) => v.id === id))
+      : base.photoVillages,
+  };
+}
 
 export type RiskLevel = "low" | "medium" | "high" | "critical";
 
@@ -27,11 +69,31 @@ export type VillageRisk = {
   level: RiskLevel;
   score: number;
   hoursToPeak: number | null;
+  /** Время добегания волны от Шардары, ч. */
+  waveHours: number;
   reasons: string[];
-  parts: { q: number; jam: number; thaw: number; dam: number };
+  parts: { q: number; jam: number; ice: number; dam: number; photo: number };
 };
 
-export type PostReading = { id: string; name: string; levelCm: number; dangerCm: number; dangerReal: boolean; overDanger: boolean };
+export type PostReading = {
+  id: string;
+  name: string;
+  riverKm: number;
+  levelCm: number;
+  expectedCm: number;
+  dangerCm: number;
+  dangerReal: boolean;
+  virtual: boolean;
+  overDanger: boolean;
+  velocityMs: number;
+  waterTempC: number;
+};
+
+export type Anomaly = { fromPost: string | null; toPost: string | null; textRu: string; textKk: string };
+
+export type Inflow = { shardara: number; koksarai: number; arys: number; climate: number; total: number };
+
+export type IceIndex = { value: number; kind: "none" | "thaw" | "shuga"; textRu: string };
 
 export const levelLabel: Record<RiskLevel, { kk: string; ru: string }> = {
   low: { kk: "Төмен", ru: "Низкий" },
@@ -51,29 +113,67 @@ export const zoneOf = (level: RiskLevel) =>
 const toLevel = (score: number): RiskLevel => (score >= 4 ? "critical" : score >= 3 ? "high" : score === 2 ? "medium" : "low");
 
 /** Ниже этого км по реке зимой стоит лёд (ледостав в нижнем течении). */
-const ICE_FROM_KM = 650;
+export const ICE_FROM_KM = 650;
 export const isThaw = (t: number) => t >= -2 && t <= 6;
+/** Ледостав в нижнем течении, пока воздух не теплее +2 °C. */
+const iceOn = (t: number) => t <= 2;
 /** Излишек, который Коксарай уже не может забрать, м³/с. */
 export const koksaraiExcess = (pct: number) => Math.max(0, Math.round((pct - 85) * 20));
+/** Приток Арыса ниже Шардары: тепло в Шымкенте → таяние снега в бассейне. */
+export const arysInflow = (t: number) => Math.max(0, Math.round((t - 5) * 30));
 
-export function computeRisk(s: Scenario): { villages: VillageRisk[]; posts: PostReading[]; effectiveQ: number } {
+export function inflowOf(s: Scenario): Inflow {
+  const koksarai = koksaraiExcess(s.koksaraiPct);
+  const arys = arysInflow(s.shymkentTempC);
+  const climate = s.climate === "anomaly" ? 300 : 0;
+  return { shardara: s.dischargeM3s, koksarai, arys, climate, total: s.dischargeM3s + koksarai + arys + climate };
+}
+
+/**
+ * Риск ледового зажора, 0–100.
+ * Оттепель (−2…+6 °C) — лёд вскрывается, ледоход. Резкое похолодание после тепла
+ * (перепад ≥ 8 °C до морозов) — переохлаждённая вода даёт шугу, она забивает русло на излучинах.
+ */
+export function iceIndexOf(s: Scenario): IceIndex {
+  if (s.airTempC <= -5 && s.tempDropC >= 6) {
+    const value = Math.min(100, Math.round(s.tempDropC * 5 + -s.airTempC * 1.5));
+    return { value, kind: "shuga", textRu: `похолодание на ${s.tempDropC} °C до ${s.airTempC} °C: шуга, зажоры на излучинах` };
+  }
+  if (isThaw(s.airTempC)) return { value: 65, kind: "thaw", textRu: `оттепель ${s.airTempC > 0 ? "+" : ""}${s.airTempC} °C: вскрытие льда, ледоход` };
+  return { value: Math.min(40, Math.round(s.tempDropC * 3)), kind: "none", textRu: "ледовая обстановка спокойная" };
+}
+
+/**
+ * Время добегания волны от Шардары до км реки, ч.
+ * Открытое русло ~3 км/ч; под ледоставом сопротивление выше — ~2 км/ч.
+ */
+export function waveHoursTo(km: number, s: Scenario) {
+  const open = Math.min(km, ICE_FROM_KM) / 3;
+  const iced = Math.max(0, km - ICE_FROM_KM) / (iceOn(s.airTempC) ? 2 : 3);
+  return Math.round(open + iced);
+}
+
+export function computeRisk(s: Scenario) {
   const jam = jamSites.find((j) => j.id === s.jamSite && j.riverKm >= 0);
-  const extra = koksaraiExcess(s.koksaraiPct);
-  const effectiveQ = s.dischargeM3s + extra;
-  const thaw = isThaw(s.airTempC);
+  const inflow = inflowOf(s);
+  const effectiveQ = inflow.total;
+  const ice = iceIndexOf(s);
 
   const vr = villages.map((v): VillageRisk => {
     const reasons: string[] = [];
-    const parts = { q: 0, jam: 0, thaw: 0, dam: 0 };
+    const parts = { q: 0, jam: 0, ice: 0, dam: 0, photo: 0 };
 
-    // 1. Превышение пропускной способности русла у села (с учётом переполненного Коксарая).
-    const excess = effectiveQ - v.capacityM3s;
+    // 1. Превышение пропускной способности русла у села. Насыщенная почва поймы
+    //    не впитывает воду — эффективная пропускная способность ниже на 10%.
+    //    Шуга забивает русло в нижнем течении — ещё −15%.
+    const shugaClog = ice.kind === "shuga" && ice.value >= 60 && v.riverKm >= ICE_FROM_KM;
+    const capacity = Math.round(v.capacityM3s * (s.soilSaturated ? 0.9 : 1) * (shugaClog ? 0.85 : 1));
+    const excess = effectiveQ - capacity;
     parts.q = excess <= 0 ? 0 : excess <= 300 ? 1 : excess <= 700 ? 2 : 3;
-    if (parts.q > 0) {
+    if (parts.q > 0)
       reasons.push(
-        `расход ${effectiveQ} м³/с${extra ? ` (Коксарай заполнен на ${s.koksaraiPct}%, +${extra})` : ""} выше пропускной способности русла у села (~${v.capacityM3s}) на ${excess}`,
+        `расход ${effectiveQ} м³/с выше пропускной способности русла у села (~${capacity}${shugaClog ? ", русло забито шугой" : ""}) на ${excess}`,
       );
-    }
 
     // 2. Ледовый затор ниже по течению создаёт подпор: вода поднимается выше затора.
     let jamDist: number | null = null;
@@ -87,31 +187,104 @@ export function computeRisk(s: Scenario): { villages: VillageRisk[]; posts: Post
       }
     }
 
-    // 3. Оттепель в нижнем течении: лёд вскрывается, идёт ледоход — риск новых заторов.
-    if (thaw && v.riverKm >= ICE_FROM_KM && (parts.q > 0 || parts.jam > 0)) {
-      parts.thaw = 1;
-      reasons.push(`оттепель ${s.airTempC > 0 ? "+" : ""}${s.airTempC} °C: ледоход, риск новых заторов`);
+    // 3. Ледовый индекс: ледоход или шуга в нижнем течении — риск новых заторов.
+    if (ice.value >= 60 && v.riverKm >= ICE_FROM_KM && (parts.q > 0 || parts.jam > 0)) {
+      parts.ice = 1;
+      reasons.push(ice.textRu);
     }
 
-    // 4. Уязвимость: дамбу уже прорывало — учитываем, если вода и так поднимается.
-    const rising = parts.q + parts.jam + parts.thaw > 0;
+    // 4. Фото жителей, где ИИ подтвердил опасность.
+    if (s.photoVillages.includes(v.id)) {
+      parts.photo = 1;
+      reasons.push("фото жителя: ИИ подтвердил опасность");
+    }
+
+    // 5. Уязвимость: дамбу уже прорывало — учитываем, если вода и так поднимается.
+    const rising = parts.q + parts.jam + parts.ice + parts.photo > 0;
     if (v.damWeak && rising) {
       parts.dam = 1;
       reasons.push(`уязвимая дамба — история: ${v.note}`);
     }
 
-    const score = parts.q + parts.jam + parts.thaw + parts.dam;
-    // Время до пика: при заторе рядом — часы, иначе — время добегания волны от Шардары (~3 км/ч).
-    const hoursToPeak = score === 0 ? null : jamDist !== null ? Math.round(6 + jamDist / 5) : Math.round(v.riverKm / 3);
+    const score = parts.q + parts.jam + parts.ice + parts.dam + parts.photo;
+    const waveHours = waveHoursTo(v.riverKm, s);
+    // Пик: при заторе рядом — часы (подпор растёт на месте), иначе — время добегания волны.
+    const hoursToPeak = score === 0 ? null : jamDist !== null ? Math.round(6 + jamDist / 5) : waveHours;
 
-    return { village: v, level: toLevel(score), score, hoursToPeak, reasons, parts };
+    return { village: v, level: toLevel(score), score, hoursToPeak, waveHours, reasons, parts };
   });
 
+  // Гидропосты: уровень, скорость, температура воды.
+  // Ниже затора вода задержана — падение видит ближайший пост ниже по течению.
+  const firstBelowJam = jam ? posts.find((p) => p.riverKm > jam.riverKm) : undefined;
   const pr = posts.map((p): PostReading => {
-    const nearJam = jam && Math.abs(jam.riverKm - p.riverKm) <= 30 ? 60 : 0;
-    const levelCm = Math.round(p.baseCm + (p.kCmPer100 * (effectiveQ - 1000)) / 100 + nearJam);
-    return { id: p.id, name: p.name, levelCm, dangerCm: p.dangerCm, dangerReal: p.dangerReal, overDanger: levelCm >= p.dangerCm };
+    const expectedCm = Math.round(p.baseCm + (p.kCmPer100 * (effectiveQ - 1000)) / 100);
+    let jamCm = 0;
+    let slow = 1;
+    if (jam) {
+      const d = jam.riverKm - p.riverKm;
+      if (d >= 0 && d <= 100) {
+        jamCm = Math.round(30 + 80 * (1 - d / 100)); // выше затора — подпор
+        slow = 0.4;
+      } else if (p.id === firstBelowJam?.id && d >= -100) {
+        jamCm = -45; // ниже затора вода задержана — уровень падает
+      }
+    }
+    const levelCm = expectedCm + jamCm;
+    const iced = p.riverKm >= ICE_FROM_KM && iceOn(s.airTempC);
+    const velocityMs = Math.round((0.8 + 0.0004 * (effectiveQ - 1000)) * slow * (iced ? 0.8 : 1) * 100) / 100;
+    const waterTempC = s.airTempC <= 0 ? (ice.kind === "shuga" ? -0.1 : 0.2) : Math.round(Math.min(14, s.airTempC * 0.6) * 10) / 10;
+    return {
+      id: p.id,
+      name: p.name,
+      riverKm: p.riverKm,
+      levelCm,
+      expectedCm,
+      dangerCm: p.dangerCm,
+      dangerReal: p.dangerReal,
+      virtual: !!p.virtual,
+      overDanger: levelCm >= p.dangerCm,
+      velocityMs,
+      waterTempC,
+    };
   });
 
-  return { villages: vr, posts: pr, effectiveQ };
+  return { villages: vr, posts: pr, effectiveQ, inflow, ice, anomalies: detectAnomalies(pr) };
+}
+
+/**
+ * Детектор аномалий по соседним постам (не просто порог!):
+ * выше по течению уровень растёт сильнее, чем объясняет расход, а ниже — падает,
+ * значит между постами вода задержана — вероятен ледовый затор.
+ */
+export function detectAnomalies(pr: PostReading[]): Anomaly[] {
+  const out: Anomaly[] = [];
+  const dev = (p: PostReading) => p.levelCm - p.expectedCm;
+  for (let i = 0; i < pr.length; i++) {
+    const up = pr[i];
+    const down = pr[i + 1];
+    if (dev(up) >= 30 && down && dev(down) <= -25) {
+      out.push({
+        fromPost: up.id,
+        toPost: down.id,
+        textRu: `Между постами ${up.name} и ${down.name} вероятен ледовый затор: выше +${dev(up)} см и скорость упала до ${up.velocityMs} м/с, ниже ${dev(down)} см при том же сбросе.`,
+        textKk: `${up.name} мен ${down.name} бекеттері арасында мұз кептелісі болуы мүмкін.`,
+      });
+    } else if (dev(up) >= 30 && !down) {
+      out.push({
+        fromPost: up.id,
+        toPost: null,
+        textRu: `На посту ${up.name} аномальный подъём +${dev(up)} см сверх расчёта по сбросу — вероятен затор ниже поста.`,
+        textKk: `${up.name} бекетінде деңгей күрт көтерілді — төменде кептеліс болуы мүмкін.`,
+      });
+    } else if (dev(up) <= -25 && (i === 0 || dev(pr[i - 1]) < 30)) {
+      out.push({
+        fromPost: i > 0 ? pr[i - 1].id : null,
+        toPost: up.id,
+        textRu: `На посту ${up.name} уровень упал на ${-dev(up)} см при стабильном сбросе — вода задержана выше по течению (вероятен затор между постами).`,
+        textKk: `${up.name} бекетінде деңгей төмендеді — жоғарыда су ұсталып тұр.`,
+      });
+    }
+  }
+  return out;
 }

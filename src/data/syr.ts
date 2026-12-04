@@ -73,11 +73,17 @@ export type Post = {
   /** Опасный уровень, см. Казалинск — реальный (743), остальные условные. */
   dangerCm: number;
   dangerReal: boolean;
+  /** Виртуальный пост (IoT-датчик, который предлагаем поставить), а не станция Казгидромета. */
+  virtual?: boolean;
 };
 
+// По течению сверху вниз — детектор аномалий сравнивает соседние посты.
 export const posts: Post[] = [
   { id: "tomenaryk", name: "Төменарық", lat: 44.05, lon: 66.95, riverKm: 400, baseCm: 420, kCmPer100: 4, dangerCm: 520, dangerReal: false },
   { id: "kyzylorda", name: "Қызылорда", lat: 44.84, lon: 65.5, riverKm: 570, baseCm: 480, kCmPer100: 5, dangerCm: 600, dangerReal: false },
+  { id: "zhalagash", name: "Жалағаш (IoT)", lat: 45.12, lon: 64.74, riverKm: 700, baseCm: 450, kCmPer100: 5, dangerCm: 560, dangerReal: false, virtual: true },
+  { id: "karmakshy", name: "Қармақшы (IoT)", lat: 45.4, lon: 64.3, riverKm: 820, baseCm: 430, kCmPer100: 6, dangerCm: 540, dangerReal: false, virtual: true },
+  { id: "zhosaly", name: "Жосалы төмен (IoT)", lat: 45.53, lon: 63.96, riverKm: 850, baseCm: 420, kCmPer100: 6, dangerCm: 530, dangerReal: false, virtual: true },
   { id: "kazalinsk", name: "Қазалы (Казалинск)", lat: 45.76, lon: 62.12, riverKm: 1010, baseCm: 640, kCmPer100: 8, dangerCm: 743, dangerReal: true },
 ];
 
@@ -85,6 +91,7 @@ export type JamSite = { id: string; label: string; riverKm: number };
 
 export const jamSites: JamSite[] = [
   { id: "none", label: "Кептеліс жоқ / Затора нет", riverKm: -1 },
+  { id: "tasboget", label: "Тасбөгет маңы", riverKm: 561 },
   { id: "kalzhan", label: "Қалжан ахун маңы", riverKm: 612 },
   { id: "zhosaly", label: "Жосалы маңы", riverKm: 836 },
   { id: "kyzyltam", label: "Қызылтам маңы", riverKm: 791 },
@@ -96,3 +103,7 @@ export const DISCHARGE = { min: 800, max: 2600, step: 50, normal: 1000, realMax:
 export const KOKSARAI = { min: 40, max: 100, normal: 70 } as const;
 /** Температура воздуха, °C: в окне оттепели (−2…+6) лёд вскрывается — ледоход и риск заторов. */
 export const AIR_TEMP = { min: -25, max: 15, normal: -12 } as const;
+/** Перепад температуры за 3 суток (похолодание), °C: резкое похолодание после оттепели — шуга и зажоры. */
+export const TEMP_DROP = { min: 0, max: 20, normal: 2 } as const;
+/** Температура в Шымкенте (верховья, бассейн Арыса), °C: тепло → таяние → приток Арыса ниже Шардары. */
+export const SHYMKENT_TEMP = { min: -15, max: 20, normal: 0 } as const;

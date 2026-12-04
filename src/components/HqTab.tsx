@@ -3,10 +3,11 @@
 import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
 import type { AlertsResponse } from "@/app/api/alerts/route";
-import { AIR_TEMP, DISCHARGE, KOKSARAI, jamSites, objectLabel } from "@/data/syr";
+import { objectLabel } from "@/data/syr";
 import { sourceLabel, type Incident } from "@/lib/incidents";
 import { computeRisk, levelLabel, scenarioKey, zoneOf, type Scenario } from "@/lib/risk";
 import type { AlertsState } from "./App";
+import { ScenarioControls, WhatIf } from "./Controls";
 import { PhoneAlert } from "./PhoneAlert";
 
 const FloodMap = dynamic(() => import("./FloodMap"), {
@@ -20,66 +21,6 @@ export function formatPeak(h: number | null) {
   if (h === null) return "—";
   if (h < 48) return `~${h} сағ / ч`;
   return `~${Math.round(h / 24)} күн / дн.`;
-}
-
-export function ScenarioControls({ scenario, setScenario }: { scenario: Scenario; setScenario: (s: Scenario) => void }) {
-  return (
-    <div className="controls-grid">
-      <label className="control">
-        <span>
-          Шардара сбросы / сброс Шардары: <strong>{scenario.dischargeM3s} м³/с</strong>
-        </span>
-        <input
-          type="range"
-          min={DISCHARGE.min}
-          max={DISCHARGE.max}
-          step={DISCHARGE.step}
-          value={scenario.dischargeM3s}
-          onChange={(e) => setScenario({ ...scenario, dischargeM3s: Number(e.target.value) })}
-        />
-        <small>обычно 800–1250, технический максимум {DISCHARGE.realMax} м³/с</small>
-      </label>
-      <label className="control">
-        <span>
-          Көксарай толуы / заполнение Коксарая: <strong>{scenario.koksaraiPct}%</strong>
-        </span>
-        <input
-          type="range"
-          min={KOKSARAI.min}
-          max={KOKSARAI.max}
-          step={1}
-          value={scenario.koksaraiPct}
-          onChange={(e) => setScenario({ ...scenario, koksaraiPct: Number(e.target.value) })}
-        />
-        <small>выше 85% контррегулятор не забирает излишек</small>
-      </label>
-      <label className="control">
-        <span>
-          Ауа температурасы / воздух: <strong>{scenario.airTempC > 0 ? "+" : ""}{scenario.airTempC} °C</strong>
-        </span>
-        <input
-          type="range"
-          min={AIR_TEMP.min}
-          max={AIR_TEMP.max}
-          step={1}
-          value={scenario.airTempC}
-          onChange={(e) => setScenario({ ...scenario, airTempC: Number(e.target.value) })}
-        />
-        <small>оттепель −2…+6 °C — вскрытие льда, ледоход</small>
-      </label>
-      <label className="control">
-        <span>Мұз кептелісі / ледовый затор</span>
-        <select value={scenario.jamSite} onChange={(e) => setScenario({ ...scenario, jamSite: e.target.value })}>
-          {jamSites.map((j) => (
-            <option key={j.id} value={j.id}>
-              {j.label}
-            </option>
-          ))}
-        </select>
-        <small>задаёт оператор или ИИ-детектор по спутнику</small>
-      </label>
-    </div>
-  );
 }
 
 export function HqTab({
@@ -140,19 +81,62 @@ export function HqTab({
         <span className="demo-badge">демо-деректер / демо-данные</span>
       </div>
 
+      <WhatIf scenario={scenario} setScenario={setScenario} />
+
       <div className="card">
         <ScenarioControls scenario={scenario} setScenario={setScenario} />
-        <div className="posts">
-          {risk.posts.map((p) => (
-            <div key={p.id} className={`post${p.overDanger ? " post-danger" : ""}`}>
-              <span>Гидропост {p.name}</span>
-              <strong>
-                {p.levelCm} / {p.dangerCm} см{p.dangerReal ? "" : "*"}
-              </strong>
-            </div>
-          ))}
-          <small className="muted">* условный порог; Казалинск 743 см — реальный опасный уровень</small>
+        <div className="posts-wrap">
+          <table className="posts-table">
+            <caption>Гидропосты сверху вниз по течению</caption>
+            <thead>
+              <tr>
+                <th scope="col">Пост</th>
+                <th scope="col">Уровень / опасный, см</th>
+                <th scope="col">Скорость, м/с</th>
+                <th scope="col">Вода, °C</th>
+              </tr>
+            </thead>
+            <tbody>
+              {risk.posts.map((p) => (
+                <tr key={p.id} className={p.overDanger ? "post-danger" : undefined}>
+                  <th scope="row">
+                    {p.name} <small>км {p.riverKm}</small>
+                  </th>
+                  <td>
+                    {p.levelCm} / {p.dangerCm}
+                    {p.dangerReal ? "" : "*"}
+                    {p.levelCm - p.expectedCm !== 0 && (
+                      <small className={p.levelCm > p.expectedCm ? "dev-up" : "dev-down"}>
+                        {" "}
+                        {p.levelCm > p.expectedCm ? "▲" : "▼"} {Math.abs(p.levelCm - p.expectedCm)}
+                      </small>
+                    )}
+                  </td>
+                  <td>{p.velocityMs}</td>
+                  <td>{p.waterTempC}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <small className="muted">
+            * условный порог; Казалинск 743 см — реальный опасный уровень. (IoT) — виртуальные датчики, которые предлагаем установить. ▲▼ — отклонение от
+            расчёта по сбросу.
+          </small>
         </div>
+      </div>
+
+      <div className={`card anomalies${risk.anomalies.length ? " anomalies-on" : ""}`} aria-live="polite">
+        <h3>Детектор аномалий постов</h3>
+        {risk.anomalies.length === 0 ? (
+          <p className="muted">Аномалий нет: уровни на всех постах соответствуют сбросу.</p>
+        ) : (
+          <ul>
+            {risk.anomalies.map((a) => (
+              <li key={a.textRu}>{a.textRu}</li>
+            ))}
+          </ul>
+        )}
+        <p className="muted">Не просто порог: сравниваем соседние посты. Выше по течению вода растёт, ниже падает — значит, между постами затор.</p>
       </div>
 
       <div className="kpis">
@@ -229,6 +213,12 @@ export function HqTab({
                 Эвакопункт: {sel.village.evacRu}. Обход: не ехать через «{sel.village.roadRiskRu}».
               </p>
               <p>Уязвимые дома: {sel.village.vulnerableHomes}</p>
+              {sel.village.damWeak && sel.level !== "low" && (
+                <p className="dam-hold">
+                  Дамба: при стоянии воды у гребня дольше ~48 ч тело дамбы размокает. Пик через {formatPeak(sel.hoursToPeak)} — укрепить до пика и
+                  дежурить ~48 ч после него.
+                </p>
+              )}
               <ul className="objects">
                 {sel.village.objects.map((o) => (
                   <li key={o.nameRu} className={`obj obj-${o.type}`}>

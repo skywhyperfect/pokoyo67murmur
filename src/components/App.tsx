@@ -11,7 +11,7 @@ import { SpaceTab } from "./SpaceTab";
 export type AlertsState = (AlertsResponse & { forKey: string }) | null;
 
 const tabs = [
-  { id: "space", kk: "Ғарыш", ru: "Космос и аналитика" },
+  { id: "space", kk: "Болжам", ru: "Верховья, климат, космос" },
   { id: "hq", kk: "ТЖ штабы", ru: "Штаб ДЧС" },
   { id: "citizen", kk: "Тұрғын", ru: "Житель / SOS" },
 ] as const;
@@ -66,6 +66,7 @@ export function App() {
       {tab === "citizen" && (
         <CitizenTab
           scenario={scenario}
+          setScenario={setScenario}
           risk={risk}
           selected={selected}
           setSelected={setSelected}

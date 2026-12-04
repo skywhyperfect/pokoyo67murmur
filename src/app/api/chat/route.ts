@@ -1,26 +1,12 @@
 import { site } from "@/config/site";
-import { AIR_TEMP, KOKSARAI, jamSites, villages } from "@/data/syr";
+import { villages } from "@/data/syr";
 import { geminiErrorMessage, getAi, modelChain, isRetryable, errorStatus } from "@/lib/gemini";
-import { computeRisk, defaultScenario, levelLabel, zoneOf, type Scenario } from "@/lib/risk";
+import { computeRisk, levelLabel, sanitizeScenario, zoneOf, type Scenario } from "@/lib/risk";
 
 type ChatMessage = { role: "user" | "assistant"; content: string };
 
 const textResponse = (body: BodyInit) =>
   new Response(body, { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
-
-function safeScenario(raw: unknown): Scenario {
-  const b = (raw ?? {}) as Partial<Scenario>;
-  const num = (v: unknown, lo: number, hi: number, d: number) => {
-    const n = Number(v);
-    return Number.isFinite(n) && n >= lo && n <= hi ? n : d;
-  };
-  return {
-    dischargeM3s: num(b.dischargeM3s, 800, 2600, defaultScenario.dischargeM3s),
-    jamSite: jamSites.some((j) => j.id === b.jamSite) ? String(b.jamSite) : "none",
-    koksaraiPct: num(b.koksaraiPct, KOKSARAI.min, KOKSARAI.max, KOKSARAI.normal),
-    airTempC: num(b.airTempC, AIR_TEMP.min, AIR_TEMP.max, AIR_TEMP.normal),
-  };
-}
 
 /** Факты о селе жителя — сервер считает риск сам, ИИ получает их готовыми. */
 function villageFacts(villageId: unknown, scenario: Scenario) {
@@ -46,7 +32,7 @@ export async function POST(request: Request) {
     const body = await request.json();
     messages = body.messages;
     if (!Array.isArray(messages) || messages.length === 0) throw new Error();
-    facts = villageFacts(body.villageId, safeScenario(body.scenario));
+    facts = villageFacts(body.villageId, sanitizeScenario(body.scenario));
   } catch {
     return Response.json({ error: "Нужен список сообщений в поле messages." }, { status: 400 });
   }

@@ -5,8 +5,8 @@ import type { SatAnalysis } from "@/app/api/satellite/route";
 import { satSites as allSites, snapshotUrl } from "@/data/satellite";
 import { jamSites } from "@/data/syr";
 import { newIncident, type Incident } from "@/lib/incidents";
-import { computeRisk, isThaw, koksaraiExcess, levelLabel, type Scenario } from "@/lib/risk";
-import { ScenarioControls } from "./HqTab";
+import { ICE_FROM_KM, computeRisk, levelLabel, waveHoursTo, type Scenario } from "@/lib/risk";
+import { ScenarioControls } from "./Controls";
 
 // Показываем только участки, для которых уже подобраны чистые снимки.
 const satSites = allSites.filter((s) => s.frames.length > 0);
@@ -64,12 +64,25 @@ export function SpaceTab({
 
   // Формула для самого опасного села — каждое слагаемое видно и меняется ползунками.
   const top = [...risk.villages].sort((a, b) => b.score - a.score)[0];
-  const extra = koksaraiExcess(scenario.koksaraiPct);
+  const cascade = [
+    { name: "Шардара (сброс)", km: 0 },
+    { name: "Көксарай", km: 150 },
+    { name: "Жаңақорған", km: 330 },
+    { name: "Шиелі", km: 430 },
+    { name: "Қызылорда", km: 570 },
+    { name: "Жосалы", km: 835 },
+    { name: "Қазалы", km: 1010 },
+  ].map((c) => ({
+    ...c,
+    hours: waveHoursTo(c.km, scenario),
+    ice: c.km >= ICE_FROM_KM && scenario.airTempC <= 2,
+    q: c.km === 0 ? scenario.dischargeM3s : risk.inflow.total,
+  }));
 
   return (
     <section className="panel" aria-labelledby="space-title">
       <div className="panel-head">
-        <h2 id="space-title">Ғарыш және талдау / Космос и аналитика</h2>
+        <h2 id="space-title">Болжам: жоғарғы ағыс, климат, ғарыш / Прогноз за 3–14 дней</h2>
         <span className="demo-badge">спутник — реальные снимки NASA/ESA</span>
       </div>
 
@@ -148,30 +161,54 @@ export function SpaceTab({
           )}
         </div>
 
-        <div className="card formula">
-          <h3>Интегральный индекс риска R</h3>
-          <ScenarioControls scenario={scenario} setScenario={setScenario} />
-          <p className="formula-line">
-            R = Q(сброс + Коксарай − русло) + Ж(затор) + О(оттепель) + Д(дамба)
-          </p>
-          <ul className="formula-inputs">
-            <li>
-              Расход у сёл: {scenario.dischargeM3s} {extra ? `+ ${extra} (Коксарай ${scenario.koksaraiPct}%)` : ""} = <strong>{risk.effectiveQ} м³/с</strong>
-            </li>
-            <li>Оттепель: {isThaw(scenario.airTempC) ? "да — лёд вскрывается" : "нет"}</li>
-            <li>Затор: {jamSites.find((j) => j.id === scenario.jamSite)?.label}</li>
-          </ul>
-          {top && top.score > 0 ? (
-            <p className="formula-top">
-              Самое опасное село — <strong>{top.village.nameKk}</strong>: R = {top.parts.q} + {top.parts.jam} + {top.parts.thaw} + {top.parts.dam} ={" "}
-              <strong>{top.score}</strong> → {levelLabel[top.level].ru}
+        <div className="forecast">
+          <div className="card cascade">
+            <h3>Каскад Шардара → Көксарай → низовья</h3>
+            <p className="muted">
+              Время добегания волны: открытое русло ~3 км/ч, под ледоставом (ниже км {ICE_FROM_KM}) ~2 км/ч. Подвиньте сброс — таймеры пересчитаются.
             </p>
-          ) : (
-            <p className="formula-top">Все сёла: R ≤ 1 — угрозы нет.</p>
-          )}
-          <p className="muted">
-            Пороги: 0–1 низкий · 2 средний · 3 высокий · ≥4 критический. Правила прозрачны и проверяемы — ИИ не меняет уровень риска.
-          </p>
+            <ol className="cascade-list">
+              {cascade.map((c) => (
+                <li key={c.name} className={c.ice ? "cascade-ice" : undefined}>
+                  <span className="cascade-name">
+                    {c.name} <small>км {c.km}</small>
+                  </span>
+                  <span className="cascade-q">{c.q} м³/с</span>
+                  <strong className="cascade-eta">{c.km === 0 ? "сейчас" : `через ${c.hours} ч (~${(c.hours / 24).toFixed(1)} сут)`}</strong>
+                </li>
+              ))}
+            </ol>
+          </div>
+
+          <div className="card formula">
+            <h3>Интегральный индекс риска R</h3>
+            <ScenarioControls scenario={scenario} setScenario={setScenario} />
+            <div className="inflow">
+              <span>Шардара {risk.inflow.shardara}</span>
+              <span>+ Көксарай {risk.inflow.koksarai}</span>
+              <span>+ Арыс {risk.inflow.arys}</span>
+              <span>+ климат {risk.inflow.climate}</span>
+              <strong>= {risk.inflow.total} м³/с у сёл</strong>
+            </div>
+            <div className={`ice-index ice-${risk.ice.kind}`}>
+              <div className="ice-bar" style={{ width: `${risk.ice.value}%` }} />
+              <span>
+                Риск ледового зажора: <strong>{risk.ice.value}/100</strong> — {risk.ice.textRu}
+              </span>
+            </div>
+            <p className="formula-line">R = Q(расход − русло) + Ж(затор) + Л(лёд) + Д(дамба) + Ф(фото жителей)</p>
+            {top && top.score > 0 ? (
+              <p className="formula-top">
+                Самое опасное село — <strong>{top.village.nameKk}</strong>: R = {top.parts.q} + {top.parts.jam} + {top.parts.ice} + {top.parts.dam} +{" "}
+                {top.parts.photo} = <strong>{top.score}</strong> → {levelLabel[top.level].ru}
+              </p>
+            ) : (
+              <p className="formula-top">Все сёла: R ≤ 1 — угрозы нет.</p>
+            )}
+            <p className="muted">
+              Пороги: 0–1 низкий · 2 средний · 3 высокий · ≥4 критический. Правила прозрачны и проверяемы — ИИ не меняет уровень риска.
+            </p>
+          </div>
         </div>
       </div>
     </section>

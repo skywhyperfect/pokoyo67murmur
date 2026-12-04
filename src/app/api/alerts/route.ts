@@ -1,7 +1,7 @@
 import { Type } from "@google/genai";
-import { AIR_TEMP, DISCHARGE, KOKSARAI, jamSites } from "@/data/syr";
+import { jamSites } from "@/data/syr";
 import { geminiErrorMessage, getAi, withFallback } from "@/lib/gemini";
-import { computeRisk, levelLabel, zoneOf, type Scenario } from "@/lib/risk";
+import { computeRisk, levelLabel, sanitizeScenario, zoneOf, type Scenario } from "@/lib/risk";
 
 // ИИ НЕ решает, где опасно: риск пересчитывается здесь же правилами (клиенту не доверяем).
 // ИИ пишет сводку для штаба и личные оповещения жителям на казахском и русском.
@@ -40,23 +40,10 @@ const SYSTEM = `Ты — модуль оповещения системы «Сы
 Тон спокойный и чёткий, без паники. Казахский — естественный, как говорят в ауле, без канцелярита. В конце: «Төтенше жағдайда: 112».
 Сводка для штаба: 3 пункта на русском, по приоритету, со ссылкой на сёла и причины; упомяни критические объекты (больницы, ЛЭП, скотомогильники — риск заражения воды сибирской язвой) и число домов с пожилыми/инвалидами для бригад.`;
 
-function parseScenario(body: unknown): Scenario | null {
-  const b = (body as { scenario?: Partial<Scenario> })?.scenario ?? {};
-  const q = Number(b.dischargeM3s);
-  const jam = String(b.jamSite ?? "none");
-  const kok = Number(b.koksaraiPct ?? KOKSARAI.normal);
-  const t = Number(b.airTempC ?? AIR_TEMP.normal);
-  if (!Number.isFinite(q) || q < DISCHARGE.min || q > DISCHARGE.max) return null;
-  if (!jamSites.some((j) => j.id === jam)) return null;
-  if (!Number.isFinite(kok) || kok < KOKSARAI.min || kok > KOKSARAI.max) return null;
-  if (!Number.isFinite(t) || t < AIR_TEMP.min || t > AIR_TEMP.max) return null;
-  return { dischargeM3s: q, jamSite: jam, koksaraiPct: kok, airTempC: t };
-}
-
 export async function POST(request: Request) {
   let scenario: Scenario | null = null;
   try {
-    scenario = parseScenario(await request.json());
+    scenario = sanitizeScenario((await request.json())?.scenario);
   } catch {}
   if (!scenario) return Response.json({ error: "Неверный сценарий." }, { status: 400 });
 
@@ -86,8 +73,10 @@ export async function POST(request: Request) {
     домов_с_пожилыми_и_инвалидами: t.village.vulnerableHomes,
   }));
   const posts = risk.posts.map((p) => `${p.name}: ${p.levelCm}/${p.dangerCm} см${p.overDanger ? " (ВЫШЕ ОПАСНОГО)" : ""}`);
-  const prompt = `Сценарий: сброс Шардары ${scenario.dischargeM3s} м³/с (с учётом Коксарая ${scenario.koksaraiPct}% — ${risk.effectiveQ} м³/с); температура воздуха ${scenario.airTempC} °C; затор: ${jamSites.find((j) => j.id === scenario.jamSite)?.label}.
+  const f = risk.inflow;
+  const prompt = `Сценарий: расход у сёл ${f.total} м³/с = сброс Шардары ${f.shardara} + излишек Коксарая ${f.koksarai} (заполнен на ${scenario.koksaraiPct}%) + приток Арыса ${f.arys} (Шымкент ${scenario.shymkentTempC} °C) + климатическая добавка ${f.climate} (${scenario.climate === "anomaly" ? "аномальный год" : "норма"}); почва поймы ${scenario.soilSaturated ? "насыщена" : "в норме"}; воздух ${scenario.airTempC} °C, похолодание за 3 суток ${scenario.tempDropC} °C; ледовый индекс ${risk.ice.value}/100 (${risk.ice.textRu}); затор: ${jamSites.find((j) => j.id === scenario.jamSite)?.label}.
 Гидропосты: ${posts.join("; ")}.
+Детектор аномалий постов: ${risk.anomalies.map((a) => a.textRu).join(" ") || "аномалий нет"}.
 Сёла под угрозой (данные правил): ${JSON.stringify(facts)}`;
 
   const ai = getAi();
