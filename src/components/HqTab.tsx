@@ -81,63 +81,66 @@ export function HqTab({
   const name = (v: { nameKk: string; nameRu: string }) => (lang === "kk" ? v.nameKk : v.nameRu);
 
   return (
-    <section className="panel" aria-labelledby="hq-title">
-      <div className="panel-head">
-        <h2 id="hq-title">{t("ТЖ штабы", "Штаб ДЧС")}</h2>
-        <span className="demo-badge">{t("демо-деректер", "демо-данные")}</span>
-      </div>
+    <section className="hq" aria-labelledby="hq-title">
+      <h2 id="hq-title" className="sr-only">{t("ТЖ штабы", "Штаб ДЧС")}</h2>
 
-      <WhatIf scenario={scenario} setScenario={setScenario} />
+      <div className="hq-main">
+        <div className="hq-stage">
+          <WhatIf scenario={scenario} setScenario={setScenario} />
+          <div className="map-wrap">
+            <FloodMap villages={risk.villages} readings={risk.posts} selected={selected} onSelect={setSelected} incidents={incidents} />
+            <dl className="map-kpis">
+              <div className={atRisk.length ? "kpi-hot" : undefined}>
+                <dt>{t("ауыл қауіпте", "сёл под угрозой")}</dt>
+                <dd>{atRisk.length}</dd>
+              </div>
+              <div>
+                <dt>{t("тұрғын", "жителей")}</dt>
+                <dd>{people.toLocaleString("ru-RU")}</dd>
+              </div>
+              <div>
+                <dt>{t("қарт/мүгедек бар үй", "домов с уязвимыми")}</dt>
+                <dd>{vulnerable}</dd>
+              </div>
+              <div>
+                <dt>{t("маңызды нысан", "критич. объектов")}</dt>
+                <dd>{objectCount}</dd>
+              </div>
+            </dl>
+            <ul className="map-legend" aria-label={t("Белгілер", "Легенда")}>
+              <li><i className="lg-low" />{t("төмен", "низкий")}</li>
+              <li><i className="lg-med" />{t("орташа", "средний")}</li>
+              <li><i className="lg-high" />{t("жоғары", "высокий")}</li>
+              <li><i className="lg-crit" />{t("өте жоғары", "критический")}</li>
+              <li><i className="lg-post" />{t("гидробекет", "гидропост")}</li>
+            </ul>
+            <span className="demo-badge map-demo">{t("демо-деректер", "демо-данные")}</span>
+          </div>
+        </div>
 
-      <div className="kpis">
-        <div className="kpi">
-          <strong>{atRisk.length}</strong>
-          <span>{t("ауыл қауіпте", "сёл под угрозой")}</span>
-        </div>
-        <div className="kpi">
-          <strong>{people.toLocaleString("ru-RU")}</strong>
-          <span>{t("тұрғын", "жителей")}</span>
-        </div>
-        <div className="kpi">
-          <strong>{vulnerable}</strong>
-          <span>{t("үйде қарт не мүгедек адам бар", "домов с пожилыми и инвалидами")}</span>
-        </div>
-        <div className="kpi">
-          <strong>{objectCount}</strong>
-          <span>{t("маңызды нысан аймақта", "критических объектов в зоне")}</span>
-        </div>
-        <button type="button" className="cta" onClick={generate} disabled={busy || atRisk.length === 0}>
-          {busy ? t("ЖИ ескерту жазып жатыр…", "ИИ пишет оповещения…") : t("Ескерту жасау", "Сформировать оповещения")}
-        </button>
-      </div>
-
-      <div className="hq-body">
-        <FloodMap villages={risk.villages} readings={risk.posts} selected={selected} onSelect={setSelected} incidents={incidents} />
-
-        <div className="side">
-          {incidents.length > 0 && (
-            <div className="card incidents" aria-live="polite">
-              <h3>{t("Кіріс сигналдар", "Входящие сигналы")}</h3>
-              {shared && <p className="muted">{t("Барлық құрылғыдан нақты уақытта (Supabase)", "Со всех устройств в реальном времени (Supabase)")}</p>}
-              <ul>
-                {incidents.map((i) => (
-                  <li key={i.id} className={`incident incident-${i.severity}`}>
-                    <span className="incident-src">{sourceLabel[i.source][lang]}</span>
-                    <strong>{i.title}</strong>
-                    <span>{i.detail}</span>
-                    <time>{new Date(i.at).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" })}</time>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
+        <aside className="hq-side" aria-label={t("Жедел панель", "Оперативная панель")}>
+          <div className="side-block side-cta">
+            <button type="button" className="cta cta-big" onClick={generate} disabled={busy || atRisk.length === 0}>
+              {busy ? t("ЖИ ескерту жазып жатыр…", "ИИ пишет оповещения…") : t("Ескерту жасау", "Сформировать оповещения")}
+            </button>
+            <p className="muted">
+              {atRisk.length === 0
+                ? t("Барлық ауыл жасыл аймақта. Жағдайды жазыңыз немесе сценарийді іске қосыңыз.", "Все сёла в зелёной зоне. Задайте вводную или запустите сценарий.")
+                : t(`ЖИ ${Math.min(atRisk.length, 6)} ауылға қазақша және орысша ескерту жазады.`, `ИИ напишет оповещения kk/ru для ${Math.min(atRisk.length, 6)} сёл.`)}
+            </p>
+          </div>
 
           {sel && (
-            <div className={`card village-card zone-${zoneOf(sel.level).id}`}>
-              <h3>
-                {name(sel.village)} <small>{sel.village.district}</small>
-              </h3>
-              <p className="zone">{zoneOf(sel.level)[lang]}</p>
+            <div className={`side-block village-card zone-${zoneOf(sel.level).id}`}>
+              <div className="vc-head">
+                <h3>
+                  {name(sel.village)} <small>{sel.village.district}</small>
+                </h3>
+                <button type="button" className="vc-close" onClick={() => setSelected(null)} aria-label={t("Жабу", "Закрыть")}>
+                  ×
+                </button>
+              </div>
+              <p className="zone">{zoneOf(sel.level)[lang]} · {t("Су шыңы", "Пик")} {formatPeak(sel.hoursToPeak, t)}</p>
               <dl className="facts">
                 <dt>{t("Эвакопункт", "Эвакопункт")}</dt>
                 <dd>{t(sel.village.evacKk, sel.village.evacRu)}</dd>
@@ -164,30 +167,56 @@ export function HqTab({
             </div>
           )}
 
-          <ol className="village-list">
-            {sorted.map((v) => (
-              <li key={v.village.id}>
-                <button
-                  type="button"
-                  className={`village village-${v.level}${v.village.id === selected ? " village-selected" : ""}`}
-                  onClick={() => setSelected(v.village.id)}
-                  aria-pressed={v.village.id === selected}
-                >
-                  <span className="village-name">
-                    {name(v.village)} <small>{v.village.district}</small>
-                  </span>
-                  <span className="village-level">{levelLabel[v.level][lang]}</span>
-                  {v.hoursToPeak !== null && (
-                    <span className="village-peak">
-                      {t("Су шыңы", "Пик воды")} {formatPeak(v.hoursToPeak, t)}
+          <div className="side-block incidents" aria-live="polite">
+            <h3>
+              {t("Кіріс сигналдар", "Входящие сигналы")}
+              {shared && <span className="live-tag">{t("нақты уақыт", "в реальном времени")}</span>}
+            </h3>
+            {incidents.length === 0 ? (
+              <p className="muted">{t("Әзірге сигнал жоқ. Тұрғынның SOS-ы осында бірден шығады.", "Пока сигналов нет. SOS жителя появится здесь сразу.")}</p>
+            ) : (
+              <ul>
+                {incidents.map((i) => (
+                  <li key={i.id} className={`incident incident-${i.severity}`}>
+                    <span className="incident-src">{sourceLabel[i.source][lang]}</span>
+                    <strong>{i.title}</strong>
+                    <span>{i.detail}</span>
+                    <time>{new Date(i.at).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" })}</time>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          <div className="side-block">
+            <h3>{t("Ауылдар қауіп бойынша", "Сёла по уровню риска")}</h3>
+            <ol className="village-list">
+              {sorted.map((v) => (
+                <li key={v.village.id}>
+                  <button
+                    type="button"
+                    className={`village village-${v.level}${v.village.id === selected ? " village-selected" : ""}`}
+                    onClick={() => setSelected(v.village.id)}
+                    aria-pressed={v.village.id === selected}
+                    title={(lang === "kk" ? v.reasonsKk : v.reasons).join("; ")}
+                  >
+                    <span className="village-name">{name(v.village)}</span>
+                    <span className="village-meter" aria-hidden="true">
+                      <span style={{ width: `${Math.max(4, Math.min(100, (v.score / 5) * 100))}%` }} />
                     </span>
-                  )}
-                  {v.reasons.length > 0 && <span className="village-reasons">{(lang === "kk" ? v.reasonsKk : v.reasons).join("; ")}</span>}
-                </button>
-              </li>
-            ))}
-          </ol>
-        </div>
+                    <span className="village-level">{levelLabel[v.level][lang]}</span>
+                    {v.hoursToPeak !== null && v.level !== "low" && (
+                      <span className="village-peak">
+                        {t("Су шыңы", "Пик")} {formatPeak(v.hoursToPeak, t)}
+                        {v.reasons.length > 0 && <> · {(lang === "kk" ? v.reasonsKk : v.reasons)[0]}</>}
+                      </span>
+                    )}
+                  </button>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </aside>
       </div>
 
       {alerts && (

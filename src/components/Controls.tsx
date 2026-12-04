@@ -166,7 +166,6 @@ export function WhatIf({ scenario, setScenario }: { scenario: Scenario; setScena
 
   return (
     <div className="whatif">
-      <h3>{t("Егер… не болады?", "Что будет, если…")}</h3>
       <form
         className="whatif-form"
         onSubmit={(e) => {
@@ -174,7 +173,11 @@ export function WhatIf({ scenario, setScenario }: { scenario: Scenario; setScena
           run(text);
         }}
       >
+        <label className="whatif-label" htmlFor="whatif-input">
+          {t("Егер…", "Что если…")}
+        </label>
         <input
+          id="whatif-input"
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder={t("Жағдайды сөзбен жазыңыз: «Шардара +400, Тасбөгетте кептеліс…»", "Опишите вводную словами: «Шардара +400, у Тасбогета затор…»")}
@@ -193,14 +196,14 @@ export function WhatIf({ scenario, setScenario }: { scenario: Scenario; setScena
       </div>
       {result?.error && <p className="bubble bubble-error">{result.error}</p>}
       {result?.changesRu && result.changesRu.length > 0 && (
-        <ul className="whatif-changes" aria-live="polite">
+        <ul className="whatif-changes" aria-live="polite" aria-label={t("ЖИ өзгертті", "ИИ изменил")}>
           {(lang === "kk" && result.changesKk?.length ? result.changesKk : result.changesRu).map((c) => (
             <li key={c}>{c}</li>
           ))}
         </ul>
       )}
       {result?.cached && <p className="muted">{t("Gemini қолжетімсіз — мәтін қарапайым ережелермен талданды.", "Gemini недоступен — вводную разобрали простыми правилами.")}</p>}
-      <p className="muted">
+      <p className="whatif-note">
         {t(
           "ЖИ тек сөзді параметрге аударады. Су басу аймағын ашық ережелер қайта есептейді.",
           "ИИ только переводит вводную в параметры. Зону затопления пересчитывают прозрачные правила.",

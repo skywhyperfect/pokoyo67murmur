@@ -11,6 +11,12 @@ import { levelLabel, type PostReading, type VillageRisk } from "@/lib/risk";
 
 // Leaflet пишет цвета в SVG-атрибуты, где CSS-переменные работают не везде, — поэтому hex.
 // Держать в синхроне с --risk-* в globals.css.
+// Вся долина Сырдарьи в пределах области: от Жанакоргана до Аральска.
+const RIVER_BOUNDS: [[number, number], [number, number]] = [
+  [Math.min(...allVillages.map((v) => v.lat)) - 0.15, Math.min(...allVillages.map((v) => v.lon)) - 0.2],
+  [Math.max(...allVillages.map((v) => v.lat)) + 0.15, Math.max(...allVillages.map((v) => v.lon)) + 0.2],
+];
+
 export const riskColor: Record<VillageRisk["level"], string> = {
   low: "#3f9d5a",
   medium: "#f2b705",
@@ -38,7 +44,7 @@ export default function FloodMap({
   const sos = incidents.filter((i) => i.villageId && (i.source === "sos" || i.source === "photo" || i.source === "satellite"));
 
   return (
-    <MapContainer center={[45.0, 64.6]} zoom={7} scrollWheelZoom={false} className="flood-map">
+    <MapContainer bounds={RIVER_BOUNDS} boundsOptions={{ padding: [24, 24] }} scrollWheelZoom={false} className="flood-map">
       <TileLayer
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
