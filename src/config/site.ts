@@ -27,5 +27,5 @@ export const site = {
   },
 
   // Обязательное требование трека: открыто указать инструменты.
-  stack: ["Next.js", "Tailwind CSS", "Gemini API (Google)", "Leaflet", "OpenStreetMap", "NASA HLS (Sentinel-2, Landsat)", "Vercel", "Claude Code"],
+  stack: ["Next.js", "Tailwind CSS", "Gemini API (Google)", "Leaflet", "OpenStreetMap", "NASA HLS (Sentinel-2, Landsat)", "Supabase", "Vercel", "Claude Code"],
 } as const;

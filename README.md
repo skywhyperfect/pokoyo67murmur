@@ -35,7 +35,7 @@
 
 | | |
 |---|---|
-| **Взято готовым** | Next.js, React, Tailwind CSS, Leaflet + OpenStreetMap (карта), Google Gemini API (модели `gemini-3.5-flash-lite` и запасные), NASA Worldview Snapshot API (снимки HLS Sentinel-2/Landsat), Vercel (хостинг). Код писали с ИИ-ассистентом Claude Code. |
+| **Взято готовым** | Next.js, React, Tailwind CSS, Leaflet + OpenStreetMap (карта), Google Gemini API (модели `gemini-3.5-flash-lite` и запасные), NASA Worldview Snapshot API (снимки HLS Sentinel-2/Landsat), Supabase (бесплатный тариф: Postgres + Realtime для общей ленты сигналов), Vercel (хостинг). Код писали с ИИ-ассистентом Claude Code. |
 | **Что делает ИИ (Gemini)** | 1) сравнивает спутниковый снимок с эталоном и ищет затор или разлив (Vision, JSON); 2) превращает вводную словами в параметры сценария; 3) пишет сводку штабу и SMS-оповещения kk/ru по фактам правил; 4) оценивает фото жителя (Vision); 5) отвечает жителю в чате с данными его села. |
 | **Сделали сами на хакатоне** | Модель риска (формула R, каскад и время добегания, ледовый индекс, приток Арыса и Коксарая), детектор аномалий постов, данные сёл и постов, связка «ИИ-детектор → инцидент → сценарий штаба», три интерфейса, запасной режим без ИИ, маскот Тырна. |
 
@@ -45,7 +45,7 @@
 
 - **Реальное:** названия сёл и гидропостов; опасный уровень Казалинска 743 см; диапазон сбросов Шардары (800–2570 м³/с); история (Калжан ахун 2018, паводок 2025); спутниковые снимки NASA HLS.
 - **Синтетика (в интерфейсе метка «демо-данные»):** текущие уровни, пропускная способность русла у сёл, коэффициенты формулы, эвакопункты, объекты, число уязвимых домов, виртуальные IoT-посты. Координаты сёл примерные.
-- **Заглушки:** рассылка в WhatsApp (кнопка `wa.me` и макет телефона), SOS-координаты. Персональных данных нет.
+- **Заглушки:** рассылка в WhatsApp (кнопка `wa.me` и макет телефона). SOS сохраняется в Supabase с координатами села, а не телефона. Персональных данных нет.
 
 ## Развитие
 
@@ -60,7 +60,7 @@
 
 ```bash
 npm install
-cp .env.example .env.local   # вписать GEMINI_API_KEY (aistudio.google.com → Get API key)
+cp .env.example .env.local   # GEMINI_API_KEY; для общей ленты SOS — ключи Supabase и supabase/schema.sql в SQL Editor
 npm run dev                  # http://localhost:3000
 ```
 
@@ -70,5 +70,6 @@ npm run dev                  # http://localhost:3000
 | Правила риска, каскад, ледовый индекс, детектор аномалий | `src/lib/risk.ts` |
 | Спутниковые участки и кадры | `src/data/satellite.ts` |
 | ИИ: оповещения / что-если / спутник / фото / чат | `src/app/api/{alerts,whatif,satellite,photo,chat}/route.ts` |
+| База сигналов (Supabase): схема и API | `supabase/schema.sql`, `src/app/api/incidents/route.ts`, `src/lib/supabase.ts` |
 | Запасной режим без ИИ | `src/lib/fallback.ts`, `src/data/sat-cache.ts` |
 | Интерфейс | `src/components/App.tsx`, `SpaceTab.tsx`, `HqTab.tsx`, `CitizenTab.tsx` |

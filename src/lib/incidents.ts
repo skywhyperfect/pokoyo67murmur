@@ -16,4 +16,4 @@ export const sourceLabel: Record<Incident["source"], { kk: string; ru: string }>
   photo: { kk: "Тұрғын суреті, ЖИ", ru: "Фото жителя, ИИ" },
 };
 
-export const newIncident = (i: Omit<Incident, "id" | "at">): Incident => ({ ...i, id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, at: Date.now() });
+export const newIncident = (i: Omit<Incident, "id" | "at">): Incident => ({ ...i, id: crypto.randomUUID(), at: Date.now() });

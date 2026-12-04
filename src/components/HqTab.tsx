@@ -34,6 +34,7 @@ export function HqTab({
   alerts,
   setAlerts,
   incidents,
+  shared = false,
 }: {
   scenario: Scenario;
   setScenario: (s: Scenario) => void;
@@ -43,6 +44,7 @@ export function HqTab({
   alerts: AlertsState;
   setAlerts: (a: AlertsState) => void;
   incidents: Incident[];
+  shared?: boolean;
 }) {
   const { lang, t } = useLang();
   const [busy, setBusy] = useState(false);
@@ -116,6 +118,7 @@ export function HqTab({
           {incidents.length > 0 && (
             <div className="card incidents" aria-live="polite">
               <h3>{t("Кіріс сигналдар", "Входящие сигналы")}</h3>
+              {shared && <p className="muted">{t("Барлық құрылғыдан нақты уақытта (Supabase)", "Со всех устройств в реальном времени (Supabase)")}</p>}
               <ul>
                 {incidents.map((i) => (
                   <li key={i.id} className={`incident incident-${i.severity}`}>
