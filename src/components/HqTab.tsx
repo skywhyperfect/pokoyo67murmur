@@ -33,6 +33,8 @@ export function formatPeak(h: number | null, t: (kk: string, ru: string) => stri
   return t(`~${d} күннен кейін`, `через ~${d} дн.`);
 }
 
+export type HqView = "map" | "alerts" | "dispatcher" | "buffer" | "posts";
+
 export function HqTab({
   scenario,
   setScenario,
@@ -43,6 +45,8 @@ export function HqTab({
   setAlerts,
   incidents,
   shared = false,
+  view,
+  setView,
 }: {
   scenario: Scenario;
   setScenario: (s: Scenario) => void;
@@ -53,12 +57,12 @@ export function HqTab({
   setAlerts: (a: AlertsState) => void;
   incidents: Incident[];
   shared?: boolean;
+  view: HqView;
+  setView: (v: HqView) => void;
 }) {
   const { lang, t } = useLang();
   const [busy, setBusy] = useState(false);
   const [buffer, setBuffer] = useState<BufferState>(null);
-  // Штаб разбит на вкладки: на экране только то, что нужно для текущего шага.
-  const [view, setView] = useState<"map" | "alerts" | "dispatcher" | "buffer" | "posts">("map");
   // Проигрывание сценария по шагам: step = индекс текущего шага, null — не играет.
   const [step, setStep] = useState<number | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);

@@ -11,7 +11,7 @@ import { computeRisk, defaultScenario, sanitizeScenario, type Scenario } from "@
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { About } from "./About";
 import { CitizenTab } from "./CitizenTab";
-import { HqTab } from "./HqTab";
+import { HqTab, type HqView } from "./HqTab";
 import { SpaceTab } from "./SpaceTab";
 
 export type AlertsState = (AlertsResponse & { forKey: string }) | null;
@@ -111,6 +111,8 @@ export function App() {
   const urlTab = tabs.find((x) => x.id === q.get("tab"))?.id;
   const urlVillage = villages.find((x) => x.id === q.get("v"))?.id ?? null;
   const [tabChoice, setTab] = useState<TabId | null>(null);
+  // Раздел штаба: виден и в боковой панели, и вкладками над картой.
+  const [hqView, setHqView] = useState<HqView>("map");
   const tab: TabId = tabChoice ?? urlTab ?? "hq";
   const [scenario, setScenario] = useState<Scenario>(defaultScenario);
   const [selectedChoice, setSelected] = useState<string | null | undefined>(undefined);
@@ -237,7 +239,38 @@ export function App() {
               </em>
             )}
           </button>
-        ))}
+        )).flatMap((el, i) =>
+          tabs[i].id !== "hq"
+            ? [el]
+            : [
+                el,
+                <div key="hq-sub" className="rail-sub" role="group" aria-label={t("Штаб бөлімдері", "Разделы штаба")}>
+                  {(
+                    [
+                      ["map", t("Жағдай", "Обстановка")],
+                      ["alerts", t("Ескерту", "Оповещения")],
+                      ["dispatcher", t("Диспетчер", "Диспетчер")],
+                      ["buffer", t("Чектер", "Буфер чеков")],
+                      ["posts", t("Бекеттер", "Гидропосты")],
+                    ] as const
+                  ).map(([id, label]) => (
+                    <button
+                      key={id}
+                      type="button"
+                      className="rail-subitem"
+                      aria-current={tab === "hq" && hqView === id ? "true" : undefined}
+                      onClick={() => {
+                        setTab("hq");
+                        setHqView(id);
+                      }}
+                    >
+                      {label}
+                      {id === "alerts" && alerts && alerts.alerts.length > 0 && <i className="rail-dot" aria-hidden="true" />}
+                    </button>
+                  ))}
+                </div>,
+              ],
+        )}
       </nav>
 
       <main className="stage">
@@ -255,6 +288,8 @@ export function App() {
             setAlerts={setAlerts}
             incidents={incidents}
             shared={shared}
+            view={hqView}
+            setView={setHqView}
           />
         )}
         {tab === "citizen" && (

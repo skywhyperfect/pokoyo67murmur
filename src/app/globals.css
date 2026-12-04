@@ -649,3 +649,27 @@ h1, h2 { font-weight: 800; letter-spacing: -0.035em; }
 .hq-to-map { justify-self: start; }
 .hq { grid-template-columns: minmax(0, 1fr); }
 .hq-tabs { width: auto; justify-self: start; }
+
+/* ---------- Боковая панель: разделы штаба ---------- */
+.shell { grid-template-columns: 104px minmax(0, 1fr); }
+.rail { overflow-y: auto; scrollbar-width: none; }
+.rail-sub {
+  display: flex; flex-direction: column; gap: 2px; margin: 2px 4px 8px; padding: 4px 0 4px 8px;
+  border-left: 2px solid rgb(255 255 255 / 0.25);
+}
+.rail-subitem {
+  position: relative; border: 0; background: none; cursor: pointer; text-align: left;
+  padding: 6px 8px; border-radius: 10px; font-size: 12px; font-weight: 600; line-height: 1.2;
+  color: var(--on-night-2);
+}
+.rail-subitem:hover { color: var(--on-night); background: rgb(255 255 255 / 0.08); }
+.rail-subitem[aria-current="true"] { color: var(--night); background: var(--on-night); }
+.rail-dot { position: absolute; top: 5px; right: 4px; width: 7px; height: 7px; border-radius: 50%; background: #ff5a5a; }
+@media (max-width: 720px) {
+  .shell { grid-template-columns: minmax(0, 1fr); }
+  .rail-sub { display: none; }
+}
+.shell { grid-template-columns: 128px minmax(0, 1fr); }
+.rail-sub { margin: 2px 2px 8px 6px; padding-left: 6px; }
+.rail-subitem { padding: 6px 8px; white-space: nowrap; }
+@media (max-width: 720px) { .shell { grid-template-columns: minmax(0, 1fr); } }
