@@ -200,6 +200,7 @@ select {
 .hq .whatif-form .cta { padding: 9px 16px; }
 
 /* ---------- Штаб ---------- */
+.hq { display: grid; gap: 16px; }
 .hq-main { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 16px; align-items: start; }
 .hq-stage { display: grid; gap: 12px; min-width: 0; }
 .hq .whatif { padding: 14px 16px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); gap: 10px; }
