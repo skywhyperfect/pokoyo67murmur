@@ -1,42 +1,68 @@
-import { ApiError, GoogleGenAI } from "@google/genai";
 import { site } from "@/config/site";
-
-// Бесплатный тариф Gemini API. Модель можно сменить через GEMINI_MODEL в .env.local.
-const MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
-// Если основная модель перегружена (503) или упёрлась в лимит (429) — пробуем запасные.
-const FALLBACK_MODELS = ["gemini-3.1-flash-lite", "gemini-flash-lite-latest", "gemini-3.5-flash"];
-const RETRYABLE = new Set([429, 500, 503]);
+import { AIR_TEMP, KOKSARAI, jamSites, villages } from "@/data/syr";
+import { geminiErrorMessage, getAi, modelChain, isRetryable, errorStatus } from "@/lib/gemini";
+import { computeRisk, defaultScenario, levelLabel, zoneOf, type Scenario } from "@/lib/risk";
 
 type ChatMessage = { role: "user" | "assistant"; content: string };
 
 const textResponse = (body: BodyInit) =>
   new Response(body, { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
 
+function safeScenario(raw: unknown): Scenario {
+  const b = (raw ?? {}) as Partial<Scenario>;
+  const num = (v: unknown, lo: number, hi: number, d: number) => {
+    const n = Number(v);
+    return Number.isFinite(n) && n >= lo && n <= hi ? n : d;
+  };
+  return {
+    dischargeM3s: num(b.dischargeM3s, 800, 2600, defaultScenario.dischargeM3s),
+    jamSite: jamSites.some((j) => j.id === b.jamSite) ? String(b.jamSite) : "none",
+    koksaraiPct: num(b.koksaraiPct, KOKSARAI.min, KOKSARAI.max, KOKSARAI.normal),
+    airTempC: num(b.airTempC, AIR_TEMP.min, AIR_TEMP.max, AIR_TEMP.normal),
+  };
+}
+
+/** Факты о селе жителя — сервер считает риск сам, ИИ получает их готовыми. */
+function villageFacts(villageId: unknown, scenario: Scenario) {
+  const v = villages.find((x) => x.id === villageId);
+  if (!v) return "";
+  const r = computeRisk(scenario).villages.find((x) => x.village.id === v.id)!;
+  return `
+ФАКТЫ О СЕЛЕ ЖИТЕЛЯ (посчитаны правилами системы, не меняй и не выдумывай других):
+- Село: ${v.nameKk} (${v.district})
+- Уровень риска: ${levelLabel[r.level].kk} / ${levelLabel[r.level].ru}; ${zoneOf(r.level).kk} / ${zoneOf(r.level).ru}
+- Пик воды через: ${r.hoursToPeak === null ? "угрозы нет" : `~${r.hoursToPeak} ч`}
+- Причины: ${r.reasons.length ? r.reasons.join("; ") : "нет"}
+- Эвакопункт: ${v.evacKk} / ${v.evacRu}
+- Скот перегонять: ${v.livestockKk}
+- Не ехать через (может размыть): ${v.roadRiskKk} / ${v.roadRiskRu}
+- Экстренный номер: 112`;
+}
+
 export async function POST(request: Request) {
   let messages: ChatMessage[];
+  let facts = "";
   try {
-    ({ messages } = await request.json());
+    const body = await request.json();
+    messages = body.messages;
     if (!Array.isArray(messages) || messages.length === 0) throw new Error();
+    facts = villageFacts(body.villageId, safeScenario(body.scenario));
   } catch {
     return Response.json({ error: "Нужен список сообщений в поле messages." }, { status: 400 });
   }
 
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) {
-    return textResponse("\u0000Нет ключа API. Добавь GEMINI_API_KEY в .env.local и перезапусти сервер.");
-  }
+  const ai = getAi();
+  if (!ai) return textResponse("\u0000Нет ключа API. Добавь GEMINI_API_KEY в .env.local и перезапусти сервер.");
 
-  const ai = new GoogleGenAI({ apiKey });
   const encoder = new TextEncoder();
+  const contents = messages.slice(-20).map((m) => ({
+    role: m.role === "assistant" ? "model" : "user",
+    parts: [{ text: m.content }],
+  }));
+  const models = modelChain();
 
   const stream = new ReadableStream({
     async start(controller) {
-      const contents = messages.slice(-20).map((m) => ({
-        role: m.role === "assistant" ? "model" : "user",
-        parts: [{ text: m.content }],
-      }));
-      const models = [MODEL, ...FALLBACK_MODELS.filter((m) => m !== MODEL)];
-
       try {
         for (let i = 0; ; i++) {
           let sent = false;
@@ -44,7 +70,7 @@ export async function POST(request: Request) {
             const response = await ai.models.generateContentStream({
               model: models[i],
               contents,
-              config: { systemInstruction: site.systemPrompt },
+              config: { systemInstruction: site.systemPrompt + facts },
             });
             for await (const chunk of response) {
               if (chunk.text) {
@@ -55,21 +81,13 @@ export async function POST(request: Request) {
             break;
           } catch (err) {
             // Повторяем на другой модели, только если пользователь ещё ничего не увидел.
-            const status = err instanceof ApiError ? err.status : 0;
-            if (sent || !RETRYABLE.has(status) || i === models.length - 1) throw err;
-            console.warn(`Gemini ${models[i]} → ${status}, пробую ${models[i + 1]}`);
+            if (sent || !isRetryable(err) || i === models.length - 1) throw err;
+            console.warn(`Gemini ${models[i]} → ${errorStatus(err)}, пробую ${models[i + 1]}`);
           }
         }
       } catch (err) {
         console.error(err);
-        const status = err instanceof ApiError ? err.status : 0;
-        const message =
-          status === 400 || status === 401 || status === 403
-            ? "Ключ API не подходит. Проверь GEMINI_API_KEY в .env.local."
-            : status === 429
-              ? "Лимит бесплатного тарифа на минуту исчерпан. Подожди немного и отправь снова."
-              : "ИИ сейчас недоступен. Проверь интернет и отправь снова.";
-        controller.enqueue(encoder.encode(`\u0000${message}`));
+        controller.enqueue(encoder.encode(`\u0000${geminiErrorMessage(err)}`));
       } finally {
         controller.close();
       }

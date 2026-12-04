@@ -1,11 +1,12 @@
 "use client";
 
 // Leaflet читает window при импорте — этот модуль грузится только через
-// next/dynamic(..., { ssr: false }) из клиентского компонента (см. FloodApp).
+// next/dynamic(..., { ssr: false }) из клиентского компонента (см. HqTab).
 import "leaflet/dist/leaflet.css";
-import { CircleMarker, MapContainer, TileLayer, Tooltip } from "react-leaflet";
+import { CircleMarker, MapContainer, Polyline, TileLayer, Tooltip } from "react-leaflet";
+import { posts, villages as allVillages } from "@/data/syr";
+import type { Incident } from "@/lib/incidents";
 import { levelLabel, type PostReading, type VillageRisk } from "@/lib/risk";
-import { posts } from "@/data/syr";
 
 // Leaflet пишет цвета в SVG-атрибуты, где CSS-переменные работают не везде, — поэтому hex.
 // Держать в синхроне с --risk-* в globals.css.
@@ -22,12 +23,18 @@ export default function FloodMap({
   readings,
   selected,
   onSelect,
+  incidents = [],
 }: {
   villages: VillageRisk[];
   readings: PostReading[];
   selected: string | null;
   onSelect: (id: string) => void;
+  incidents?: Incident[];
 }) {
+  const sel = allVillages.find((v) => v.id === selected);
+  const selRisk = villages.find((v) => v.village.id === selected);
+  const sos = incidents.filter((i) => i.villageId && (i.source === "sos" || i.source === "photo" || i.source === "satellite"));
+
   return (
     <MapContainer center={[45.0, 64.6]} zoom={7} scrollWheelZoom={false} className="flood-map">
       <TileLayer
@@ -39,7 +46,7 @@ export default function FloodMap({
         const p = posts.find((x) => x.id === r.id)!;
         return (
           <CircleMarker
-            key={r.id}
+            key={`${r.id}-${r.overDanger}`}
             center={[p.lat, p.lon]}
             radius={6}
             pathOptions={{ color: RIVER, weight: 2, fillColor: r.overDanger ? riskColor.critical : "#ffffff", fillOpacity: 1 }}
@@ -50,6 +57,20 @@ export default function FloodMap({
           </CircleMarker>
         );
       })}
+
+      {/* Маршрут эвакуации выбранного села: от села к эвакопункту в стороне от реки. */}
+      {sel && selRisk && selRisk.level !== "low" && (
+        <>
+          <Polyline positions={[[sel.lat, sel.lon], [sel.evacLat, sel.evacLon]]} pathOptions={{ color: RIVER, weight: 3, dashArray: "6 6" }}>
+            <Tooltip sticky>Маршрут эвакуации: в обход «{sel.roadRiskRu}»</Tooltip>
+          </Polyline>
+          <CircleMarker center={[sel.evacLat, sel.evacLon]} radius={7} pathOptions={{ color: RIVER, weight: 2, fillColor: "#1c6fd1", fillOpacity: 1 }}>
+            <Tooltip permanent direction="right">
+              Эвакопункт: {sel.evacRu}
+            </Tooltip>
+          </CircleMarker>
+        </>
+      )}
 
       {villages.map((v) => (
         <CircleMarker
@@ -69,6 +90,23 @@ export default function FloodMap({
           </Tooltip>
         </CircleMarker>
       ))}
+
+      {/* Входящие сигналы: SOS жителей, фото, спутниковая детекция. */}
+      {sos.map((i, n) => {
+        const v = allVillages.find((x) => x.id === i.villageId)!;
+        return (
+          <CircleMarker
+            key={i.id}
+            center={[v.lat + 0.06 + n * 0.015, v.lon + 0.06]}
+            radius={8}
+            pathOptions={{ color: "#ffffff", weight: 2, fillColor: i.source === "satellite" ? "#1c6fd1" : "#c92a2a", fillOpacity: 1 }}
+          >
+            <Tooltip permanent direction="top" className="sos-tip">
+              {i.source === "satellite" ? "ИИ·спутник" : i.source === "photo" ? "Фото" : "SOS"}
+            </Tooltip>
+          </CircleMarker>
+        );
+      })}
     </MapContainer>
   );
 }

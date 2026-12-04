@@ -1,7 +1,6 @@
-import { Chat } from "@/components/Chat";
-import { FloodApp } from "@/components/FloodApp";
-import { site } from "@/config/site";
+import { App } from "@/components/App";
 import { Tyrna } from "@/components/Tyrna";
+import { site } from "@/config/site";
 
 export default function Home() {
   return (
@@ -20,24 +19,7 @@ export default function Home() {
           <p className="lede">{site.description}</p>
         </section>
 
-        <FloodApp />
-
-        <section className="resident" aria-labelledby="resident-title">
-          <h2 id="resident-title">Тұрғынға / Жителю</h2>
-          <Chat />
-        </section>
-
-        <section className="steps" aria-labelledby="how">
-          <h2 id="how">Как это работает</h2>
-          <ol>
-            {site.steps.map((s) => (
-              <li key={s.title}>
-                <h3>{s.title}</h3>
-                <p>{s.text}</p>
-              </li>
-            ))}
-          </ol>
-        </section>
+        <App />
       </main>
 
       <footer className="footer">
@@ -49,7 +31,9 @@ export default function Home() {
             ))}
           </ul>
         </div>
-        <p className="credit">INNOFEST Kyzylorda 2026, трек AI Software Development</p>
+        <p className="credit">
+          INNOFEST Kyzylorda 2026 · AI Software · Спутниковые снимки: NASA HLS (Landsat, Sentinel-2) · Карта: © OpenStreetMap
+        </p>
       </footer>
     </>
   );

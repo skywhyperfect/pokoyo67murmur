@@ -2,10 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import { site } from "@/config/site";
+import type { Scenario } from "@/lib/risk";
 
 type Message = { role: "user" | "assistant"; content: string; error?: boolean };
 
-export function Chat() {
+export function Chat({ villageId, scenario }: { villageId?: string | null; scenario?: Scenario } = {}) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
@@ -28,7 +29,7 @@ export function Chat() {
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: history.map(({ role, content }) => ({ role, content })) }),
+        body: JSON.stringify({ messages: history.map(({ role, content }) => ({ role, content })), villageId, scenario }),
       });
       if (!res.body) throw new Error();
 
@@ -59,7 +60,7 @@ export function Chat() {
       <div ref={logRef} className="chat-log" aria-live="polite">
         {messages.length === 0 ? (
           <div className="chat-empty">
-            <p>Начни с примера или напиши свой вопрос.</p>
+            <p>Сұрақ қойыңыз — Тырна сіздің ауылыңыздың деректері бойынша жауап береді. / Спросите — Тырна ответит по данным вашего села.</p>
             <div className="chat-examples">
               {site.examples.map((ex) => (
                 <button key={ex} type="button" onClick={() => send(ex)}>
@@ -91,7 +92,7 @@ export function Chat() {
           id="q"
           rows={1}
           value={input}
-          placeholder="Спроси что-нибудь…"
+          placeholder="Сұрақ / вопрос…"
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter" && !e.shiftKey) {
@@ -101,7 +102,7 @@ export function Chat() {
           }}
         />
         <button type="submit" disabled={busy || !input.trim()}>
-          {busy ? "Отвечает…" : "Спросить"}
+          {busy ? "…" : "Сұрау"}
         </button>
       </form>
     </div>

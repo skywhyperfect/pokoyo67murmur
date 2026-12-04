@@ -1,7 +1,7 @@
 import { Type } from "@google/genai";
-import { DISCHARGE, jamSites } from "@/data/syr";
+import { AIR_TEMP, DISCHARGE, KOKSARAI, jamSites } from "@/data/syr";
 import { geminiErrorMessage, getAi, withFallback } from "@/lib/gemini";
-import { computeRisk, levelLabel, type Scenario } from "@/lib/risk";
+import { computeRisk, levelLabel, zoneOf, type Scenario } from "@/lib/risk";
 
 // ИИ НЕ решает, где опасно: риск пересчитывается здесь же правилами (клиенту не доверяем).
 // ИИ пишет сводку для штаба и личные оповещения жителям на казахском и русском.
@@ -36,17 +36,21 @@ const schema = {
 const SYSTEM = `Ты — модуль оповещения системы «Сыр Сақшысы» для ДЧС Кызылординской области.
 Уровни риска уже посчитаны правилами по данным гидропостов — НЕ меняй их и не выдумывай новых фактов.
 Для каждого села из списка напиши SMS-оповещение жителям (казахский — главный, плюс русский), до 320 символов каждое:
-что происходит (простыми словами), когда ожидается пик, куда идти (эвакопункт из данных: в казахском тексте — эвакопункт_kk, в русском — эвакопункт_ru), что взять (документы, лекарства, вода, телефон), что сделать со скотом (место из данных).
+что происходит (простыми словами), когда ожидается пик, куда идти (эвакопункт из данных: в казахском тексте — эвакопункт_kk, в русском — эвакопункт_ru), что взять (документы, лекарства, вода, телефон), что сделать со скотом (место из данных), какую дорогу не использовать (размываемая_дорога_обойти). Начни с зоны (Қызыл/Сары аймақ).
 Тон спокойный и чёткий, без паники. Казахский — естественный, как говорят в ауле, без канцелярита. В конце: «Төтенше жағдайда: 112».
-Сводка для штаба: 3 пункта на русском, по приоритету, со ссылкой на сёла и причины.`;
+Сводка для штаба: 3 пункта на русском, по приоритету, со ссылкой на сёла и причины; упомяни критические объекты (больницы, ЛЭП, скотомогильники — риск заражения воды сибирской язвой) и число домов с пожилыми/инвалидами для бригад.`;
 
 function parseScenario(body: unknown): Scenario | null {
-  const b = body as { scenario?: Partial<Scenario> };
-  const q = Number(b?.scenario?.dischargeM3s);
-  const jam = String(b?.scenario?.jamSite ?? "none");
+  const b = (body as { scenario?: Partial<Scenario> })?.scenario ?? {};
+  const q = Number(b.dischargeM3s);
+  const jam = String(b.jamSite ?? "none");
+  const kok = Number(b.koksaraiPct ?? KOKSARAI.normal);
+  const t = Number(b.airTempC ?? AIR_TEMP.normal);
   if (!Number.isFinite(q) || q < DISCHARGE.min || q > DISCHARGE.max) return null;
   if (!jamSites.some((j) => j.id === jam)) return null;
-  return { dischargeM3s: q, jamSite: jam };
+  if (!Number.isFinite(kok) || kok < KOKSARAI.min || kok > KOKSARAI.max) return null;
+  if (!Number.isFinite(t) || t < AIR_TEMP.min || t > AIR_TEMP.max) return null;
+  return { dischargeM3s: q, jamSite: jam, koksaraiPct: kok, airTempC: t };
 }
 
 export async function POST(request: Request) {
@@ -76,9 +80,13 @@ export async function POST(request: Request) {
     эвакопункт_ru: t.village.evacRu,
     скот: t.village.livestockKk,
     население: t.village.population,
+    зона: zoneOf(t.level).ru,
+    размываемая_дорога_обойти: t.village.roadRiskRu,
+    объекты_под_угрозой: t.village.objects.map((o) => o.nameRu),
+    домов_с_пожилыми_и_инвалидами: t.village.vulnerableHomes,
   }));
   const posts = risk.posts.map((p) => `${p.name}: ${p.levelCm}/${p.dangerCm} см${p.overDanger ? " (ВЫШЕ ОПАСНОГО)" : ""}`);
-  const prompt = `Сценарий: сброс Шардары ${scenario.dischargeM3s} м³/с; затор: ${jamSites.find((j) => j.id === scenario.jamSite)?.label}.
+  const prompt = `Сценарий: сброс Шардары ${scenario.dischargeM3s} м³/с (с учётом Коксарая ${scenario.koksaraiPct}% — ${risk.effectiveQ} м³/с); температура воздуха ${scenario.airTempC} °C; затор: ${jamSites.find((j) => j.id === scenario.jamSite)?.label}.
 Гидропосты: ${posts.join("; ")}.
 Сёла под угрозой (данные правил): ${JSON.stringify(facts)}`;
 

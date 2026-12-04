@@ -1,0 +1,176 @@
+"use client";
+
+import { useState } from "react";
+import type { SatAnalysis } from "@/app/api/satellite/route";
+import { satSites, snapshotUrl } from "@/data/satellite";
+import { jamSites } from "@/data/syr";
+import { newIncident, type Incident } from "@/lib/incidents";
+import { computeRisk, isThaw, koksaraiExcess, levelLabel, type Scenario } from "@/lib/risk";
+import { ScenarioControls } from "./HqTab";
+
+export function SpaceTab({
+  scenario,
+  setScenario,
+  risk,
+  addIncident,
+  goHq,
+}: {
+  scenario: Scenario;
+  setScenario: (s: Scenario) => void;
+  risk: ReturnType<typeof computeRisk>;
+  addIncident: (i: Incident) => void;
+  goHq: () => void;
+}) {
+  const [siteId, setSiteId] = useState(satSites[0].id);
+  const site = satSites.find((s) => s.id === siteId)!;
+  const [frameIdx, setFrameIdx] = useState(Math.max(0, site.frames.length - 1));
+  const frame = site.frames[Math.min(frameIdx, site.frames.length - 1)];
+  const [analysis, setAnalysis] = useState<{ key: string; busy: boolean; result?: SatAnalysis; raised?: boolean } | null>(null);
+  const frameKey = frame ? `${site.id}|${frame.date}` : "";
+  const current = analysis?.key === frameKey ? analysis : null;
+
+  async function analyze() {
+    if (!frame) return;
+    setAnalysis({ key: frameKey, busy: true });
+    try {
+      const res = await fetch("/api/satellite", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ siteId: site.id, date: frame.date, layer: frame.layer }),
+      });
+      const result = (await res.json()) as SatAnalysis;
+      // ИИ сам поднимает тревогу: признаки затора/разлива → затор в сценарий + сигнал в штаб.
+      const danger = !result.error && result.usable && (result.jamSigns || result.floodSigns) && result.confidence >= 0.5;
+      if (danger) {
+        setScenario({ ...scenario, jamSite: site.jamSiteId });
+        addIncident(
+          newIncident({
+            source: "satellite",
+            villageId: site.jamSiteId,
+            severity: "danger",
+            title: `${site.nameKk}: ИИ обнаружил ${result.jamSigns ? "признаки ледового затора" : "выход воды из русла"} (${frame.date})`,
+            detail: `${result.findingsRu} Уверенность ${Math.round(result.confidence * 100)}%. Затор автоматически добавлен в сценарий штаба.`,
+          }),
+        );
+      }
+      setAnalysis({ key: frameKey, busy: false, result, raised: danger });
+    } catch {
+      setAnalysis({ key: frameKey, busy: false, result: { error: "Нет связи с сервером." } as SatAnalysis });
+    }
+  }
+
+  // Формула для самого опасного села — каждое слагаемое видно и меняется ползунками.
+  const top = [...risk.villages].sort((a, b) => b.score - a.score)[0];
+  const extra = koksaraiExcess(scenario.koksaraiPct);
+
+  return (
+    <section className="panel" aria-labelledby="space-title">
+      <div className="panel-head">
+        <h2 id="space-title">Ғарыш және талдау / Космос и аналитика</h2>
+        <span className="demo-badge">спутник — реальные снимки NASA/ESA</span>
+      </div>
+
+      <div className="space">
+        <div className="card sat">
+          <div className="sat-head">
+            <h3>Спутниковый ИИ-детектор заторов</h3>
+            <select
+              value={siteId}
+              onChange={(e) => {
+                setSiteId(e.target.value);
+                setFrameIdx(Math.max(0, (satSites.find((s) => s.id === e.target.value)?.frames.length ?? 1) - 1));
+              }}
+              aria-label="Участок реки"
+            >
+              {satSites.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.nameKk}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {frame ? (
+            <>
+              <figure className="sat-frame">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={snapshotUrl(site, frame.date, frame.layer)} alt={`Снимок Сырдарьи, ${site.nameKk}, ${frame.date}`} />
+                <figcaption>
+                  {frame.date} · {frame.layer === "S30" ? "Sentinel-2" : "Landsat"} (HLS, 30 м) · NASA Worldview
+                  {frame.note ? ` · ${frame.note}` : ""}
+                </figcaption>
+              </figure>
+              <div className="sat-strip" role="group" aria-label="Даты снимков">
+                {site.frames.map((f, i) => (
+                  <button key={f.date} type="button" aria-pressed={i === frameIdx} onClick={() => setFrameIdx(i)}>
+                    {f.date}
+                  </button>
+                ))}
+              </div>
+              <button type="button" className="cta" onClick={analyze} disabled={current?.busy}>
+                {current?.busy ? "ИИ снимокты талдап жатыр…" : "ИИ талдау / Проанализировать снимок"}
+              </button>
+              {current?.result && (
+                <div className={`sat-result${current.raised ? " sat-danger" : ""}`} aria-live="polite">
+                  {current.result.error ? (
+                    <p className="bubble bubble-error">{current.result.error}</p>
+                  ) : !current.result.usable ? (
+                    <p>Снимок непригоден (облака или снег). {current.result.findingsRu}</p>
+                  ) : (
+                    <>
+                      <p>
+                        Лёд в русле: <strong>{current.result.iceCoverPct}%</strong> · затор:{" "}
+                        <strong>{current.result.jamSigns ? "есть признаки" : "нет"}</strong> · разлив:{" "}
+                        <strong>{current.result.floodSigns ? "есть" : "нет"}</strong> · уверенность{" "}
+                        {Math.round(current.result.confidence * 100)}%
+                      </p>
+                      <p>{current.result.findingsRu}</p>
+                      <p className="muted">{current.result.findingsKk}</p>
+                      {current.raised && (
+                        <p className="raised">
+                          ИИ автоматически поднял тревогу: затор «{jamSites.find((j) => j.id === site.jamSiteId)?.label}» добавлен в сценарий,
+                          штаб ДЧС уведомлён.{" "}
+                          <button type="button" className="linklike" onClick={goHq}>
+                            Открыть штаб →
+                          </button>
+                        </p>
+                      )}
+                    </>
+                  )}
+                </div>
+              )}
+            </>
+          ) : (
+            <p className="muted">Снимки для участка подгружаются…</p>
+          )}
+        </div>
+
+        <div className="card formula">
+          <h3>Интегральный индекс риска R</h3>
+          <ScenarioControls scenario={scenario} setScenario={setScenario} />
+          <p className="formula-line">
+            R = Q(сброс + Коксарай − русло) + Ж(затор) + О(оттепель) + Д(дамба)
+          </p>
+          <ul className="formula-inputs">
+            <li>
+              Расход у сёл: {scenario.dischargeM3s} {extra ? `+ ${extra} (Коксарай ${scenario.koksaraiPct}%)` : ""} = <strong>{risk.effectiveQ} м³/с</strong>
+            </li>
+            <li>Оттепель: {isThaw(scenario.airTempC) ? "да — лёд вскрывается" : "нет"}</li>
+            <li>Затор: {jamSites.find((j) => j.id === scenario.jamSite)?.label}</li>
+          </ul>
+          {top && top.score > 0 ? (
+            <p className="formula-top">
+              Самое опасное село — <strong>{top.village.nameKk}</strong>: R = {top.parts.q} + {top.parts.jam} + {top.parts.thaw} + {top.parts.dam} ={" "}
+              <strong>{top.score}</strong> → {levelLabel[top.level].ru}
+            </p>
+          ) : (
+            <p className="formula-top">Все сёла: R ≤ 1 — угрозы нет.</p>
+          )}
+          <p className="muted">
+            Пороги: 0–1 низкий · 2 средний · 3 высокий · ≥4 критический. Правила прозрачны и проверяемы — ИИ не меняет уровень риска.
+          </p>
+        </div>
+      </div>
+    </section>
+  );
+}

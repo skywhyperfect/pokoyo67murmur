@@ -1,0 +1,78 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import type { AlertsResponse } from "@/app/api/alerts/route";
+import type { Incident } from "@/lib/incidents";
+import { computeRisk, defaultScenario, type Scenario } from "@/lib/risk";
+import { CitizenTab } from "./CitizenTab";
+import { HqTab } from "./HqTab";
+import { SpaceTab } from "./SpaceTab";
+
+export type AlertsState = (AlertsResponse & { forKey: string }) | null;
+
+const tabs = [
+  { id: "space", kk: "Ғарыш", ru: "Космос и аналитика" },
+  { id: "hq", kk: "ТЖ штабы", ru: "Штаб ДЧС" },
+  { id: "citizen", kk: "Тұрғын", ru: "Житель / SOS" },
+] as const;
+type TabId = (typeof tabs)[number]["id"];
+
+// Одно состояние на всё приложение: сценарий, оповещения и входящие сигналы
+// видны во всех трёх режимах — SOS жителя сразу появляется в штабе.
+export function App() {
+  const [tab, setTab] = useState<TabId>("hq");
+  const [scenario, setScenario] = useState<Scenario>(defaultScenario);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [alerts, setAlerts] = useState<AlertsState>(null);
+  const [incidents, setIncidents] = useState<Incident[]>([]);
+
+  const risk = useMemo(() => computeRisk(scenario), [scenario]);
+  const addIncident = (i: Incident) => setIncidents((list) => [i, ...list].slice(0, 30));
+  const newSignals = incidents.filter((i) => i.severity !== "info").length;
+
+  return (
+    <div className="app">
+      <nav className="tabs" role="tablist" aria-label="Режим">
+        {tabs.map((t) => (
+          <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className="tab" onClick={() => setTab(t.id)}>
+            <strong>{t.kk}</strong>
+            <span>{t.ru}</span>
+            {t.id === "hq" && newSignals > 0 && <em className="tab-badge">{newSignals}</em>}
+          </button>
+        ))}
+      </nav>
+
+      {tab === "space" && (
+        <SpaceTab
+          scenario={scenario}
+          setScenario={setScenario}
+          risk={risk}
+          addIncident={addIncident}
+          goHq={() => setTab("hq")}
+        />
+      )}
+      {tab === "hq" && (
+        <HqTab
+          scenario={scenario}
+          setScenario={setScenario}
+          risk={risk}
+          selected={selected}
+          setSelected={setSelected}
+          alerts={alerts}
+          setAlerts={setAlerts}
+          incidents={incidents}
+        />
+      )}
+      {tab === "citizen" && (
+        <CitizenTab
+          scenario={scenario}
+          risk={risk}
+          selected={selected}
+          setSelected={setSelected}
+          alerts={alerts}
+          addIncident={addIncident}
+        />
+      )}
+    </div>
+  );
+}
