@@ -740,3 +740,8 @@ h1, h2 { font-weight: 800; letter-spacing: -0.035em; }
   .brand-logo { width: 44px; height: 44px; }
   .bar-status { font-size: 14px; padding: 6px 14px; }
 }
+
+/* ---------- Ложное затишье ---------- */
+.zone-calm { border-left-color: #7b3fc4; }
+.app-zone.zone-calm { background: repeating-linear-gradient(135deg, #6a35b0 0 14px, #7b3fc4 14px 28px); }
+.lg-calm { background: transparent; border: 2px dashed #7b3fc4; box-sizing: border-box; }

@@ -171,6 +171,7 @@ export function HqTab({
               <li><i className="lg-med" />{t("орташа", "средний")}</li>
               <li><i className="lg-high" />{t("жоғары", "высокий")}</li>
               <li><i className="lg-crit" />{t("өте жоғары", "критический")}</li>
+              <li><i className="lg-calm" />{t("жалған тыныштық", "ложное затишье")}</li>
               <li><i className="lg-post" />{t("гидробекет", "гидропост")}</li>
             </ul>
             <span className="demo-badge map-demo">{t("демо-деректер", "демо-данные")}</span>
@@ -209,7 +210,7 @@ export function HqTab({
           </div>
 
           {sel && (
-            <div className={`side-block village-card zone-${zoneOf(sel.level, sel.hoursToPeak).id}`}>
+            <div className={`side-block village-card zone-${zoneOf(sel.level, sel.hoursToPeak, sel.falseCalm).id}`}>
               <div className="vc-head">
                 <h3>
                   {name(sel.village)} <small>{sel.village.district}</small>
@@ -218,7 +219,7 @@ export function HqTab({
                   ×
                 </button>
               </div>
-              <p className="zone">{zoneOf(sel.level, sel.hoursToPeak)[lang]} · {t("Су шыңы", "Пик")} {formatPeak(sel.hoursToPeak, t)}</p>
+              <p className="zone">{zoneOf(sel.level, sel.hoursToPeak, sel.falseCalm)[lang]} · {t("Су шыңы", "Пик")} {formatPeak(sel.hoursToPeak, t)}</p>
               <dl className="facts">
                 <dt>{t("Эвакопункт", "Эвакопункт")}</dt>
                 <dd>{t(sel.village.evacKk, sel.village.evacRu)}</dd>

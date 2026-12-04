@@ -407,8 +407,8 @@ export function SpaceTab({
             </div>
             <p className="formula-line">
               {t(
-                "R = Q (су шығыны − арна) + Ж (кептеліс) + М (мұз) + Б (бөгет) + С (тұрғын суреті)",
-                "R = Q (расход − русло) + Ж (затор) + Л (лёд) + Д (дамба) + Ф (фото жителей)",
+                "R = Q (су шығыны − арна) + Ж (кептеліс) + М (мұз) + Б (бөгет) + С (тұрғын суреті) + Т (жалған тыныштық)",
+                "R = Q (расход − русло) + Ж (затор) + Л (лёд) + Д (дамба) + Ф (фото жителей) + З (ложное затишье)",
               )}
             </p>
             {top && top.score > 0 ? (
@@ -418,7 +418,7 @@ export function SpaceTab({
                   {lang === "kk" ? top.village.nameKk : top.village.nameRu}
                 </strong>
                 , R = {top.parts.q} + {top.parts.jam} + {top.parts.ice} +{" "}
-                {top.parts.dam} + {top.parts.photo} ={" "}
+                {top.parts.dam} + {top.parts.photo}{top.parts.calm ? ` + ${top.parts.calm}` : ""} ={" "}
                 <strong>{top.score}</strong>,{" "}
                 {levelLabel[top.level][lang].toLowerCase()}
               </p>

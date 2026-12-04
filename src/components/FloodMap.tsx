@@ -113,19 +113,21 @@ export default function FloodMap({
 
       {villages.map((v) => (
         <CircleMarker
-          key={`${v.village.id}-${v.level}-${v.village.id === selected}`}
+          key={`${v.village.id}-${v.level}-${v.falseCalm}-${v.village.id === selected}`}
           center={[v.village.lat, v.village.lon]}
           radius={v.village.id === selected ? 14 : 10}
           eventHandlers={{ click: () => onSelect(v.village.id) }}
           pathOptions={{
-            color: v.village.id === selected ? RIVER : "#ffffff",
-            weight: v.village.id === selected ? 3 : 2,
+            color: v.village.id === selected ? RIVER : v.falseCalm ? "#7b3fc4" : "#ffffff",
+            weight: v.village.id === selected ? 3 : v.falseCalm ? 4 : 2,
+            dashArray: v.falseCalm ? "4 3" : undefined,
             fillColor: riskColor[v.level],
             fillOpacity: 0.95,
           }}
         >
           <Tooltip>
             <strong>{lang === "kk" ? v.village.nameKk : v.village.nameRu}</strong>: {levelLabel[v.level][lang].toLowerCase()}
+            {v.falseCalm && (lang === "kk" ? " · жалған тыныштық" : " · ложное затишье")}
           </Tooltip>
         </CircleMarker>
       ))}

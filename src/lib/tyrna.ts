@@ -22,7 +22,7 @@ export function factsAnswer(vr: VillageFacts, kk: boolean) {
   if (!vr) return kk ? "Қауіп төнсе — 112-ге қоңырау шалыңыз." : "Если грозит опасность — звоните 112.";
   const { v, r } = vr;
   const peak = r.hoursToPeak === null ? null : r.hoursToPeak < 48 ? `~${r.hoursToPeak} ${kk ? "сағатта" : "ч"}` : `~${Math.round(r.hoursToPeak / 24)} ${kk ? "күнде" : "дн."}`;
-  const z = zoneOf(r.level, r.hoursToPeak);
+  const z = zoneOf(r.level, r.hoursToPeak, r.falseCalm);
   return kk
     ? `${z.kk}. ${peak ? `Су шыңы ${peak} күтіледі. ` : ""}Эвакопункт: ${v.evacKk}. Малды ${v.livestockKk} жаққа айдаңыз. ${v.roadRiskKk} арқылы жүрмеңіз. Құжат, дәрі, су, телефон алыңыз. Қауіп төнсе — 112 және «Көмек керек» батырмасы.`
     : `${z.ru}. ${peak ? `Пик воды ожидается через ${peak}. ` : ""}Эвакопункт: ${v.evacRu}. Скот перегоните: ${v.livestockKk}. Не ездите через: ${v.roadRiskRu}. Возьмите документы, лекарства, воду, телефон. Если грозит опасность — 112 и кнопка «Нужна помощь».`;
@@ -40,7 +40,7 @@ function villageFacts(vr: VillageFacts) {
   return `
 ФАКТЫ О СЕЛЕ ЖИТЕЛЯ (посчитаны правилами системы, не меняй и не выдумывай других):
 - Село: ${v.nameKk} (${v.district})
-- Уровень риска: ${levelLabel[r.level].kk} / ${levelLabel[r.level].ru}; ${zoneOf(r.level, r.hoursToPeak).kk} / ${zoneOf(r.level, r.hoursToPeak).ru}
+- Уровень риска: ${levelLabel[r.level].kk} / ${levelLabel[r.level].ru}; ${zoneOf(r.level, r.hoursToPeak, r.falseCalm).kk} / ${zoneOf(r.level, r.hoursToPeak, r.falseCalm).ru}
 - Пик воды (су шыңы) через: ${r.hoursToPeak === null ? "угрозы нет" : `~${r.hoursToPeak} ч`}
 - Причины: ${r.reasons.length ? r.reasons.join("; ") : "нет"}
 - Эвакопункт: ${v.evacKk} / ${v.evacRu}

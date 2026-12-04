@@ -51,7 +51,7 @@ export function CitizenTab({
   const villageId = selected ?? "zhosaly";
   const r = risk.villages.find((v) => v.village.id === villageId)!;
   const v = r.village;
-  const zone = zoneOf(r.level, r.hoursToPeak);
+  const zone = zoneOf(r.level, r.hoursToPeak, r.falseCalm);
   // Оповещение от штаба: текст ИИ, если штаб его сформировал для этого села; иначе — по шаблону из тех же фактов
   // (ИИ пишет тексты для 6 самых опасных сёл, остальным уходит шаблонное).
   const aiAlert = alerts?.alerts.find((a) => a.villageId === villageId);

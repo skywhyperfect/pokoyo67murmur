@@ -147,7 +147,7 @@ async function runTool(name: string, args: Record<string, unknown>, scenario: Sc
           village: r.village.nameRu,
           district: r.village.district,
           level: levelLabel[r.level].ru,
-          zone: zoneOf(r.level, r.hoursToPeak).ru,
+          zone: zoneOf(r.level, r.hoursToPeak, r.falseCalm).ru,
           hours_to_peak: r.hoursToPeak,
           reasons: r.reasons,
           population: r.village.population,

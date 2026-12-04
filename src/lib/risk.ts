@@ -5,7 +5,8 @@
 //   R = Q(расход у села − пропускная способность русла)
 //     + Ж(затор ниже по течению: 3 у села / 2 до 20 км / 1 до 50 км)
 //     + Л(ледовый индекс ≥ 60 — ледоход или шуга — в нижнем течении: +1)
-//     + Д(уязвимая дамба: +1, если вода уже поднимается)
+//     + Д(уязвимая дамба: +1, если вода уже поднимается; ещё +1 в оттепель — верх оттаял и размок, низ мёрзлый)
+//     + З(ложное затишье: +2 ниже ледового затора — уровень упал, но при прорыве придёт волна)
 //     + Ф(фото жителя, ИИ подтвердил опасность ≥ 4/5: +1)
 //   Расход у сёл = сброс Шардары + излишек Коксарая + приток Арыса + климатическая добавка.
 //   0–1 низкий · 2 средний · 3 высокий · ≥4 критический
@@ -73,7 +74,9 @@ export type VillageRisk = {
   waveHours: number;
   reasons: string[];
   reasonsKk: string[];
-  parts: { q: number; jam: number; ice: number; dam: number; photo: number };
+  parts: { q: number; jam: number; ice: number; dam: number; photo: number; calm: number };
+  /** Ниже затора уровень упал: «вода ушла» — обман, при прорыве затора придёт волна. */
+  falseCalm: boolean;
 };
 
 export type PostReading = {
@@ -125,8 +128,10 @@ export const levelLabel: Record<RiskLevel, { kk: string; ru: string }> = {
 
 /** Зоны для жителей: красная — эвакуация, жёлтая — готовиться, зелёная — безопасно. */
 /** Зона и что делать. Красная зона: если пик близко (≤ 48 ч) — эвакуация сейчас, если далеко — готовиться заранее. */
-export const zoneOf = (level: RiskLevel, hoursToPeak: number | null = null) =>
-  level === "critical" || level === "high"
+export const zoneOf = (level: RiskLevel, hoursToPeak: number | null = null, falseCalm = false) =>
+  falseCalm && (level === "low" || level === "medium")
+    ? { id: "calm", kk: "Жалған тыныштық: су азайды, бірақ жоғарыда кептеліс. Өзенге қайтпаңыз", ru: "Ложное затишье: вода упала, но выше затор. Не возвращайтесь к реке" }
+    : level === "critical" || level === "high"
     ? hoursToPeak !== null && hoursToPeak > 48
       ? { id: "red", kk: "Қызыл аймақ: эвакуацияға алдын ала дайындалыңыз", ru: "Красная зона: заранее готовьтесь к эвакуации" }
       : { id: "red", kk: "Қызыл аймақ: 2 сағат ішінде эвакуация", ru: "Красная зона: эвакуация в течение 2 часов" }
@@ -195,7 +200,7 @@ export function computeRisk(s: Scenario, diversions: Diversion[] = []) {
       reasons.push(ru);
       reasonsKk.push(kk);
     };
-    const parts = { q: 0, jam: 0, ice: 0, dam: 0, photo: 0 };
+    const parts = { q: 0, jam: 0, ice: 0, dam: 0, photo: 0, calm: 0 };
 
     // 1. Превышение пропускной способности русла у села. Насыщенная почва поймы
     //    не впитывает воду — эффективная пропускная способность ниже на 10%.
@@ -224,6 +229,22 @@ export function computeRisk(s: Scenario, diversions: Diversion[] = []) {
       }
     }
 
+    // 2б. Ложное затишье: село ниже затора (до 120 км) при ледоставе. Вода задержана выше —
+    //     уровень у села падает, люди решают «всё прошло» и возвращаются к реке. При прорыве
+    //     затора накопленная вода уходит волной вниз.
+    let breakHours: number | null = null;
+    if (jam && iceOn(s.airTempC)) {
+      const below = v.riverKm - jam.riverKm;
+      if (below > 2 && below <= 120) {
+        parts.calm = parts.q > 0 ? 1 : 2; // если вода и так выше русла, прорыв добавляет меньше
+        breakHours = Math.max(2, Math.round(below / 4)); // волна прорыва ~4 км/ч
+        add(
+          `ложное затишье: ниже затора уровень упал, вода копится выше; при прорыве затора волна дойдёт за ~${breakHours} ч — не возвращаться к реке`,
+          `жалған тыныштық: кептелістен төмен су азайды, бірақ жоғарыда жиналып жатыр; кептеліс бұзылса, толқын ~${breakHours} сағатта жетеді — өзенге қайтпаңыз`,
+        );
+      }
+    }
+
     // 3. Ледовый индекс: ледоход или шуга в нижнем течении — риск новых заторов.
     if (ice.value >= 60 && v.riverKm >= ICE_FROM_KM && (parts.q > 0 || parts.jam > 0)) {
       parts.ice = 1;
@@ -237,18 +258,27 @@ export function computeRisk(s: Scenario, diversions: Diversion[] = []) {
     }
 
     // 5. Уязвимость: дамбу уже прорывало — учитываем, если вода и так поднимается.
-    const rising = parts.q + parts.jam + parts.ice + parts.photo > 0;
+    const rising = parts.q + parts.jam + parts.ice + parts.photo + parts.calm > 0;
     if (v.damWeak && rising) {
       parts.dam = 1;
       add(`уязвимая дамба — история: ${v.note}`, "бөгет әлсіз: бұрын бұзылған");
+      // Оттепель после мороза: верхний слой дамбы оттаял и размок, ниже мёрзлый грунт
+      // не пускает воду вглубь — она стоит в теле дамбы, откос может сползти.
+      if (isThaw(s.airTempC) && s.airTempC > 0) {
+        parts.dam = 2;
+        add(
+          "оттепель: верх дамбы оттаял и размок, ниже мёрзлый грунт не пропускает воду — откос может сползти",
+          "жылымық: бөгеттің үсті еріп жібіді, асты әлі тоңған — су сіңбейді, беткей сырғуы мүмкін",
+        );
+      }
     }
 
-    const score = parts.q + parts.jam + parts.ice + parts.dam + parts.photo;
+    const score = parts.q + parts.jam + parts.ice + parts.dam + parts.photo + parts.calm;
     const waveHours = waveHoursTo(v.riverKm, s);
     // Пик: при заторе рядом — часы (подпор растёт на месте), иначе — время добегания волны.
-    const hoursToPeak = score === 0 ? null : jamDist !== null ? Math.round(6 + jamDist / 5) : waveHours;
+    const hoursToPeak = score === 0 ? null : jamDist !== null ? Math.round(6 + jamDist / 5) : breakHours !== null && parts.q === 0 ? breakHours : waveHours;
 
-    return { village: v, level: toLevel(score), score, hoursToPeak, waveHours, reasons, reasonsKk, parts };
+    return { village: v, level: toLevel(score), score, hoursToPeak, waveHours, reasons, reasonsKk, parts, falseCalm: parts.calm > 0 };
   });
 
   // Гидропосты: уровень, скорость, температура воды.

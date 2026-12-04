@@ -3,8 +3,8 @@
 import { jamSites } from "@/data/syr";
 import { levelLabel, sanitizeScenario, zoneOf, type Scenario, type VillageRisk } from "@/lib/risk";
 
-const kkZone = { red: "Қызыл аймақ", yellow: "Сары аймақ", green: "Жасыл аймақ" } as const;
-const ruZone = { red: "Красная зона", yellow: "Жёлтая зона", green: "Зелёная зона" } as const;
+const kkZone = { red: "Қызыл аймақ", yellow: "Сары аймақ", green: "Жасыл аймақ", calm: "Жалған тыныштық — өзенге қайтпаңыз" } as const;
+const ruZone = { red: "Красная зона", yellow: "Жёлтая зона", green: "Зелёная зона", calm: "Ложное затишье — не возвращайтесь к реке" } as const;
 
 export function templateAlerts(targets: VillageRisk[]) {
   const peak = (h: number | null, kk: boolean) => {
@@ -13,12 +13,12 @@ export function templateAlerts(targets: VillageRisk[]) {
     return kk ? `Су шыңы ${when}.` : `Пик воды через ${when}.`;
   };
   const alerts = targets.map((t) => {
-    const z = zoneOf(t.level).id as keyof typeof kkZone;
+    const z = zoneOf(t.level, null, t.falseCalm).id as keyof typeof kkZone;
     const v = t.village;
     return {
       villageId: v.id,
-      kk: `${kkZone[z]}: ${v.nameKk}. ${peak(t.hoursToPeak, true)} Эвакопункт: ${v.evacKk}. Малды: ${v.livestockKk}. ${v.roadRiskKk} арқылы жүрмеңіз. Құжат, дәрі, су алыңыз. Төтенше жағдайда: 112`,
-      ru: `${ruZone[z]}: ${v.nameRu}. ${peak(t.hoursToPeak, false)} Эвакопункт: ${v.evacRu}. Не ехать через «${v.roadRiskRu}». Возьмите документы, лекарства, воду. Экстренно: 112`,
+      kk: `${kkZone[z]}: ${v.nameKk}. ${peak(t.hoursToPeak, true)} Малды: ${v.livestockKk}. Жылы орын, эвакопункт: ${v.evacKk}. ${v.roadRiskKk} арқылы жүрмеңіз. Құжат, дәрі, су алыңыз. Төтенше жағдайда: 112`,
+      ru: `${ruZone[z]}: ${v.nameRu}. ${peak(t.hoursToPeak, false)} Скот: ${v.livestockKk}. Обогрев и эвакопункт: ${v.evacRu}. Не ехать через «${v.roadRiskRu}». Возьмите документы, лекарства, воду. Экстренно: 112`,
     };
   });
   const summary = targets.slice(0, 3).map((t, i) => {
