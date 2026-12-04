@@ -4,7 +4,7 @@ import type { Alert } from "@/app/api/alerts/route";
 import { villages } from "@/data/syr";
 import { useLang } from "@/lib/i18n";
 import { waShareLink } from "@/lib/share";
-import { Tyrna } from "./Tyrna";
+import { Mascot } from "./Mascot";
 
 // Макет телефона жителя: так оповещение выглядит в WhatsApp.
 // Реальная массовая рассылка — следующий шаг (WhatsApp Business API через ДЧС);
@@ -19,7 +19,7 @@ export function PhoneAlert({ alerts, villageId, onVillage }: { alerts: Alert[]; 
     <div className="phone-wrap">
       <div className="phone" aria-label={t("Тұрғын телефоны", "Телефон жителя")}>
         <div className="phone-bar">
-          <Tyrna size={28} />
+          <Mascot size={28} />
           <div>
             <strong>Сыр Сақшысы</strong>
             <small>{t("ТЖД ресми ескертуі", "официальное оповещение ДЧС")}</small>

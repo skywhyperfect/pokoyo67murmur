@@ -2,7 +2,7 @@
 
 import { site } from "@/config/site";
 import { useLang } from "@/lib/i18n";
-import { Tyrna } from "./Tyrna";
+import { Mascot } from "./Mascot";
 
 // «О проекте»: что это, история, что взято готовым / что делает ИИ / что сделали сами (требование трека).
 export function About({ goHq }: { goHq: () => void }) {
@@ -10,7 +10,7 @@ export function About({ goHq }: { goHq: () => void }) {
   return (
     <div className="about">
       <section className="about-hero">
-        <Tyrna size={72} />
+        <Mascot size={150} variant="cheer" />
         <div>
           <h1>{site.headline[lang]}</h1>
           <p className="lede">{site.description[lang]}</p>

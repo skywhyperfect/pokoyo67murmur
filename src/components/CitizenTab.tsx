@@ -12,7 +12,7 @@ import { formatPeak } from "./HqTab";
 import { templateAlerts } from "@/lib/fallback";
 import { waShareLink } from "@/lib/share";
 import { QrJoin } from "./QrJoin";
-import { Tyrna } from "./Tyrna";
+import { Mascot } from "./Mascot";
 
 /** Сжимаем фото в браузере до ~1280px JPEG, чтобы уложиться в лимит запроса. */
 async function compress(file: File): Promise<{ data: string; preview: string }> {
@@ -138,8 +138,8 @@ export function CitizenTab({
         <h2 id="cit-title">{t("Тұрғын өз телефонында не көреді", "Что житель видит на своём телефоне")}</h2>
         <p className="muted">
           {t(
-            "Өз ауылының аймағы, су шыңы, эвакопункт, малды қайда айдау және қай жолмен жүрмеу. SOS бір басумен штабқа жетеді, Тырна қазақша және орысша жауап береді.",
-            "Зона своего села, когда пик воды, куда эвакопункт, куда гнать скот и какой дорогой не ехать. SOS одним нажатием уходит в штаб, Тырна отвечает на казахском и русском.",
+            "Өз ауылының аймағы, су шыңы, эвакопункт, малды қайда айдау және қай жолмен жүрмеу. SOS бір басумен штабқа жетеді, Покойо қазақша және орысша жауап береді.",
+            "Зона своего села, когда пик воды, куда эвакопункт, куда гнать скот и какой дорогой не ехать. SOS одним нажатием уходит в штаб, Покойо отвечает на казахском и русском.",
           )}
         </p>
         <label className="village-pick">
@@ -161,7 +161,7 @@ export function CitizenTab({
       <div className="phone-frame">
         <div className="phone-screen">
         <div className={`app-zone zone-${zone.id}`}>
-          <Tyrna size={48} />
+          <Mascot size={48} />
           <div>
             <p className="zone-village">{vName}</p>
             <p className="zone-title">{zone[lang]}</p>

@@ -62,7 +62,7 @@ export function Chat({ villageId, scenario }: { villageId?: string | null; scena
       <div ref={logRef} className="chat-log" aria-live="polite">
         {messages.length === 0 ? (
           <div className="chat-empty">
-            <p>{t("Тырнаға сұрақ қойыңыз — ол сіздің ауылыңыздың деректерімен жауап береді.", "Спросите Тырну — она ответит по данным вашего села.")}</p>
+            <p>{t("Покойоға сұрақ қойыңыз — ол сіздің ауылыңыздың деректерімен жауап береді.", "Спросите Покойо — он ответит по данным вашего села.")}</p>
             <div className="chat-examples">
               {site.examples[lang].map((ex) => (
                 <button key={ex} type="button" onClick={() => send(ex)}>
