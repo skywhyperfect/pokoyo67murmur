@@ -3,12 +3,14 @@ import { Type } from "@google/genai";
 import { jamSites, objectLabelKk } from "@/data/syr";
 import { geminiErrorMessage, getAi, withFallback } from "@/lib/gemini";
 import { templateAlerts } from "@/lib/fallback";
+import { signAlert } from "@/lib/alertsig";
 import { computeRisk, levelLabel, sanitizeScenario, zoneOf, type Scenario } from "@/lib/risk";
 
 // ИИ НЕ решает, где опасно: риск пересчитывается здесь же правилами (клиенту не доверяем).
 // ИИ пишет сводку для штаба и личные оповещения жителям на казахском и русском.
 
-export type Alert = { villageId: string; kk: string; ru: string };
+/** sig — подпись сервера: в Telegram рассылаются только тексты, написанные здесь. */
+export type Alert = { villageId: string; kk: string; ru: string; sig?: string };
 export type AlertsResponse = { summary: string[]; alerts: Alert[]; cached?: boolean; error?: string };
 
 const schema = {
@@ -42,6 +44,8 @@ const SYSTEM = `Ты — модуль оповещения системы «Сы
 Русский текст пиши ТОЛЬКО по-русски («Экстренно: 112», не «Төтенше жағдайда»); названия мест можно оставить как в данных. Казахский текст пиши ТОЛЬКО казахскими словами, без русских вставок: «мал» (не «скот»), «жол», «көшесі». Соблюдай падежи: «№1 мектепке барыңыз», «малды Қаратөбе жайылымына айдаңыз». Метку «(шартты)» из данных можно опустить.
 Тон спокойный и чёткий, без паники. Казахский — естественный, как говорят в ауле, без канцелярита. В конце: «Төтенше жағдайда: 112».
 Сводка для штаба: 3 пункта на русском, по приоритету, со ссылкой на сёла и причины; упомяни критические объекты (больницы, ЛЭП, скотомогильники — риск заражения воды сибирской язвой) и число домов с пожилыми/инвалидами для бригад.`;
+
+const signed = (r: AlertsResponse): AlertsResponse => ({ ...r, alerts: r.alerts.map((a) => ({ ...a, sig: signAlert(a) })) });
 
 export async function POST(request: Request) {
   if (rateLimited(request, "alerts", 15)) return tooMany();
@@ -86,7 +90,7 @@ export async function POST(request: Request) {
 Сёла под угрозой (данные правил): ${JSON.stringify(facts)}`;
 
   const ai = getAi();
-  if (!ai) return Response.json({ ...templateAlerts(targets), cached: true } satisfies AlertsResponse);
+  if (!ai) return Response.json(signed({ ...templateAlerts(targets), cached: true }));
 
   try {
     const res = await withFallback((model) =>
@@ -98,12 +102,15 @@ export async function POST(request: Request) {
     );
     const data = JSON.parse(res.text ?? "{}") as AlertsResponse;
     const allowed = new Set(targets.map((t) => t.village.id));
-    const alerts = (data.alerts ?? []).filter((a) => allowed.has(a.villageId)).slice(0, 6);
-    return Response.json({ summary: (data.summary ?? []).slice(0, 3), alerts } satisfies AlertsResponse);
+    const alerts = (data.alerts ?? [])
+      .filter((a) => allowed.has(a.villageId))
+      .slice(0, 6)
+      .map((a) => ({ villageId: a.villageId, kk: String(a.kk), ru: String(a.ru) }));
+    return Response.json(signed({ summary: (data.summary ?? []).slice(0, 3), alerts }));
   } catch (err) {
     console.error(err);
     // ИИ недоступен — шаблонные оповещения из тех же фактов, чтобы рассылка не встала.
     console.warn("alerts fallback:", geminiErrorMessage(err));
-    return Response.json({ ...templateAlerts(targets), cached: true } satisfies AlertsResponse);
+    return Response.json(signed({ ...templateAlerts(targets), cached: true }));
   }
 }

@@ -139,6 +139,9 @@ export function CitizenTab({
           </select>
         </label>
         <QrJoin villageId={villageId} />
+        <a className="tg-link" href={`https://t.me/SyrSaqshysyBot?start=${villageId}`} target="_blank" rel="noreferrer">
+          {t(`Telegram-ботқа жазылу: ${vName}`, `Подписаться в Telegram: ${vName}`)}
+        </a>
       </div>
 
       <div className="phone-frame">

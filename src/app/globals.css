@@ -342,6 +342,11 @@ select {
 .ai-summary { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 20px 22px; display: grid; gap: 12px; }
 .ai-summary ol { margin: 0; padding-left: 20px; display: grid; gap: 10px; }
 .ai-note { font-size: 13px; color: var(--ink-2); }
+.tg-send { display: grid; gap: 8px; justify-items: start; padding-top: 4px; border-top: 1px solid var(--line); }
+.tg-send .cta { margin-top: 8px; }
+.tg-link { display: inline-flex; align-items: center; gap: 8px; justify-self: start; padding: 10px 16px; border-radius: 999px; background: #1a75a8; color: #fff; font-weight: 600; font-size: 14.5px; text-decoration: none; }
+.tg-link:hover { background: #145d86; }
+.tg-link::before { content: "✈"; }
 
 .phone-wrap { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
 .phone { width: 300px; border: 8px solid var(--ink); border-radius: 36px; overflow: hidden; background: var(--wa-bg); }

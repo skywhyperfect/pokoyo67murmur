@@ -9,7 +9,11 @@ export function clientIp(request: Request) {
 
 /** true — лимит превышен. max запросов за windowMs на пару (IP, bucket). */
 export function rateLimited(request: Request, bucket: string, max: number, windowMs = 60_000) {
-  const key = `${bucket}|${clientIp(request)}`;
+  return limitedKey(`${bucket}|${clientIp(request)}`, max, windowMs);
+}
+
+/** То же по произвольному ключу (например, chat_id в Telegram). */
+export function limitedKey(key: string, max: number, windowMs = 60_000) {
   const now = Date.now();
   const recent = (hits.get(key) ?? []).filter((t) => now - t < windowMs);
   if (recent.length >= max) {

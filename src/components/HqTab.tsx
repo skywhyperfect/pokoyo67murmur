@@ -13,6 +13,7 @@ import { ScenarioControls, WhatIf } from "./Controls";
 import { LevelChart } from "./LevelChart";
 import { PhoneAlert } from "./PhoneAlert";
 import { QrJoin } from "./QrJoin";
+import { TelegramSend } from "./TelegramSend";
 
 const FloodMap = dynamic(() => import("./FloodMap"), {
   ssr: false,
@@ -296,6 +297,7 @@ export function HqTab({
                     "Риск посчитали правила по данным гидропостов. ИИ объясняет и пишет тексты, решение за ДЧС.",
                   )}
                 </p>
+                {alerts.alerts.length > 0 && <TelegramSend scenario={scenario} alerts={alerts.alerts} disabled={stale} />}
               </div>
               {alerts.alerts.length > 0 && <PhoneAlert alerts={alerts.alerts} villageId={selected} onVillage={setSelected} />}
             </>

@@ -35,3 +35,23 @@ do $$ begin
   alter publication supabase_realtime add table public.incidents;
 exception when duplicate_object then null;
 end $$;
+
+-- Telegram-бот @SyrSaqshysyBot: подписка жителя на оповещения своего села.
+-- Храним только chat_id Telegram (нужен, чтобы прислать оповещение), село и язык. /stop удаляет запись.
+create table if not exists public.tg_subscribers (
+  chat_id bigint primary key,
+  village_id text check (char_length(village_id) <= 40),
+  lang text not null default 'kk' check (lang in ('kk', 'ru')),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+alter table public.tg_subscribers enable row level security;
+-- Политик нет: читать и писать может только сервер (секретным ключом). Браузеру таблица недоступна.
+
+-- Последняя обстановка, разосланная штабом: бот отвечает жителям по ней.
+create table if not exists public.bot_state (
+  id int primary key check (id = 1),
+  scenario jsonb not null,
+  sent_at timestamptz not null default now()
+);
+alter table public.bot_state enable row level security;
