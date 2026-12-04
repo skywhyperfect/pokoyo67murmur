@@ -17,7 +17,7 @@ export function QrJoin({ villageId, compact = false }: { villageId: string; comp
   useEffect(() => {
     if (!url) return;
     let alive = true;
-    QRCode.toString(url, { type: "svg", margin: 1, errorCorrectionLevel: "M", color: { dark: "#0f2c35", light: "#ffffff" } })
+    QRCode.toString(url, { type: "svg", margin: 1, errorCorrectionLevel: "M", color: { dark: "#0a3d9c", light: "#ffffff" } })
       .then((s) => alive && setSvg({ url, svg: s }))
       .catch(() => {});
     return () => {

@@ -3,16 +3,16 @@
 /* Дизайн-токены. Все цвета — только отсюда.
    Палитра Приаралья: холодные солончаки, бирюза Сырдарьи, песок степи. */
 :root {
-  --salt: #eef2f0;       /* фон страницы: солончаки */
+  --salt: #f4f5f8;       /* фон страницы: светлый лист как в презентации */
   --surface: #ffffff;    /* карточки */
-  --ink: #12303d;        /* основной текст */
-  --ink-2: #4f6a73;      /* второстепенный текст (≥ 4.5:1 на белом) */
-  --river: #1a6470;      /* действия, выбранное: Сырдарья */
-  --river-deep: #124b55; /* наведение на действие */
-  --river-soft: #dcebea; /* мягкие панели */
-  --sand: #f1e8d5;       /* вторичные подсказки: степь */
-  --line: rgb(18 48 61 / 0.12);
-  --line-strong: rgb(18 48 61 / 0.24);
+  --ink: #0b1a3a;        /* основной текст */
+  --ink-2: #4a5878;      /* второстепенный текст (≥ 4.5:1 на белом) */
+  --river: #0a3d9c;      /* действия, выбранное: королевский синий Pokoyo AI */
+  --river-deep: #072c75; /* наведение на действие */
+  --river-soft: #e3ebfb; /* мягкие панели */
+  --sand: #e6f1fc;       /* вторичные подсказки: степь */
+  --line: rgb(10 61 156 / 0.12);
+  --line-strong: rgb(10 61 156 / 0.26);
   --saffron: #f2b705;    /* фокус */
   --error-bg: #fbe6dc;
   --error-ink: #7a2e00;
@@ -25,14 +25,16 @@
   --wa-bar: #075e54;
   --wa-bg: #e5ddd5;
 
-  --radius-lg: 20px;
-  --radius-sm: 12px;
+  --radius-lg: 28px;
+  --radius-sm: 14px;
   --gutter: clamp(16px, 4vw, 48px);
   --max: 1360px;
   --bar-h: 60px;
-  --night: #0f2c35;      /* панель ситуационного центра: ночная река */
-  --on-night: #e8f1f0;
-  --on-night-2: #9fbcc0;
+  --night: #0a3d9c;      /* панели: королевский синий */
+  --on-night: #f5f7fb;
+  --on-night-2: #bccdf2;
+  --sky: #8ec9f0;        /* полосы-акценты из презентации */
+  --card-blue: #2f5cb5;  /* карточки на синем */
 }
 
 @theme inline {
@@ -236,7 +238,7 @@ select {
 .map-kpis {
   position: absolute; left: 12px; bottom: 12px; z-index: 500; margin: 0;
   display: flex; gap: 1px; border-radius: 12px; overflow: hidden; background: var(--line-strong);
-  box-shadow: 0 6px 24px rgb(15 44 53 / 0.18);
+  box-shadow: 0 6px 24px rgb(10 40 110 / 0.18);
 }
 .map-kpis div { background: var(--surface); padding: 8px 14px; display: flex; flex-direction: column-reverse; min-width: 92px; }
 .map-kpis dd { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 24px; line-height: 1.1; font-variant-numeric: tabular-nums; }
@@ -244,7 +246,7 @@ select {
 .map-kpis .kpi-hot dd { color: var(--risk-crit); }
 .map-legend {
   position: absolute; right: 12px; bottom: 30px; z-index: 500; list-style: none; margin: 0; padding: 8px 12px;
-  display: grid; gap: 3px; background: rgb(255 255 255 / 0.94); border-radius: 10px; font-size: 12px; box-shadow: 0 4px 16px rgb(15 44 53 / 0.12);
+  display: grid; gap: 3px; background: rgb(255 255 255 / 0.94); border-radius: 10px; font-size: 12px; box-shadow: 0 4px 16px rgb(10 40 110 / 0.12);
 }
 .map-legend li { display: flex; align-items: center; gap: 8px; }
 .map-legend i { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
@@ -260,8 +262,8 @@ select {
 .side-block h3 { font-size: 15px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .side-cta { background: var(--night); border-color: var(--night); }
 .side-cta .muted { color: var(--on-night-2); font-size: 13px; }
-.cta-big { width: 100%; padding: 14px 18px; font-size: 16px; background: #2b8a96; }
-.cta-big:hover:not(:disabled) { background: #33a0ad; }
+.cta-big { width: 100%; padding: 14px 18px; font-size: 16px; background: var(--card-blue); }
+.cta-big:hover:not(:disabled) { background: #3d6cc8; }
 .live-tag { font-family: var(--font-body); font-size: 11.5px; font-weight: 600; color: #1f7a3d; background: #dcf3e3; padding: 2px 8px; border-radius: 999px; }
 .replay-btn {
   display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; cursor: pointer;
@@ -274,7 +276,7 @@ select {
 .replay-btn:disabled { cursor: progress; opacity: .8; }
 .replay-caption {
   position: absolute; top: 12px; left: 64px; right: 140px; z-index: 600; display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; align-items: start;
-  padding: 10px 14px; border-radius: 12px; background: var(--night); color: var(--on-night); box-shadow: 0 8px 24px rgb(15 44 53 / 0.3);
+  padding: 10px 14px; border-radius: 12px; background: var(--night); color: var(--on-night); box-shadow: 0 8px 24px rgb(10 40 110 / 0.3);
 }
 .replay-caption p { font-size: 14.5px; line-height: 1.4; }
 .replay-caption .vc-close { color: var(--on-night-2); grid-row: 1 / 3; grid-column: 2; }
@@ -440,7 +442,7 @@ select {
 
 .phone-frame {
   width: 400px; height: min(820px, calc(100svh - var(--bar-h) - 36px)); padding: 12px; border-radius: 48px;
-  background: var(--night); box-shadow: 0 30px 60px rgb(15 44 53 / 0.25), inset 0 0 0 2px rgb(255 255 255 / 0.08);
+  background: var(--night); box-shadow: 0 30px 60px rgb(10 40 110 / 0.25), inset 0 0 0 2px rgb(255 255 255 / 0.08);
 }
 .phone-screen { height: 100%; border-radius: 38px; overflow: hidden; background: var(--salt); display: flex; flex-direction: column; }
 .phone-body { flex: 1; overflow-y: auto; padding: 14px; display: grid; gap: 12px; align-content: start; scrollbar-width: none; }
@@ -583,3 +585,43 @@ select {
 .ghost { font: inherit; font-size: 14px; font-weight: 600; padding: 10px 16px; border-radius: var(--radius-sm); border: 1px solid var(--line-strong); background: var(--surface); color: var(--river); cursor: pointer; }
 .ghost:hover { border-color: var(--river); }
 .ghost:focus-visible { outline: 2px solid var(--river); outline-offset: 2px; }
+
+/* ---------- Редизайн по презентации Pokoyo AI ----------
+   Королевский синий, сетка на синем, жирные заголовки, крупные скругления, мягкие тени. */
+h1, h2 { font-weight: 800; letter-spacing: -0.035em; }
+.panel-head h2 { font-size: clamp(26px, 2.8vw, 40px); color: var(--river); text-transform: uppercase; line-height: 1; }
+.about-hero h1 { font-weight: 800; letter-spacing: -0.04em; color: var(--river); }
+.about-facts dt { font-weight: 800; }
+.bar, .rail {
+  background-color: var(--night);
+  background-image:
+    linear-gradient(rgb(255 255 255 / 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / 0.07) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+.bar { border-bottom: 3px solid var(--sky); }
+.brand { font-weight: 800; letter-spacing: -0.02em; text-transform: uppercase; }
+.brand-logo { border-radius: 12px; box-shadow: 0 0 0 2px rgb(255 255 255 / 0.25); }
+.rail-item { border-radius: 16px; }
+.rail-item[aria-selected="true"] { color: #fff; background: linear-gradient(160deg, #3d7bf0, var(--card-blue)); box-shadow: 0 6px 18px rgb(0 20 80 / 0.35); }
+.card, .side-block, .hq .whatif {
+  border-radius: 24px; border-color: rgb(10 61 156 / 0.08);
+  box-shadow: 0 1px 2px rgb(10 40 110 / 0.04), 0 10px 30px rgb(10 40 110 / 0.07);
+}
+.side-cta { background: linear-gradient(150deg, var(--card-blue), var(--night)); box-shadow: 0 14px 34px rgb(10 40 110 / 0.28); }
+.cta { border-radius: 999px; font-weight: 700; }
+.demo-badge { background: var(--river); color: #fff; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; font-size: 12px; }
+.brand small { text-transform: none; letter-spacing: 0; }
+.about-hero {
+  padding: clamp(24px, 4vw, 48px); border-radius: 32px; color: #fff;
+  background-color: var(--night);
+  background-image:
+    linear-gradient(rgb(255 255 255 / 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / 0.08) 1px, transparent 1px);
+  background-size: 40px 40px;
+  box-shadow: 0 20px 50px rgb(10 40 110 / 0.25);
+}
+.about-hero h1 { color: #fff; text-transform: uppercase; }
+.about-hero .lede { color: var(--on-night-2); }
+.about-hero .cta { background: #fff; color: var(--river); }
+.about-hero .cta:hover:not(:disabled) { background: var(--sky); }
