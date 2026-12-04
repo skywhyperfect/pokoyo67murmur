@@ -601,7 +601,7 @@ h1, h2 { font-weight: 800; letter-spacing: -0.035em; }
 }
 .bar { border-bottom: 3px solid var(--sky); }
 .brand { font-weight: 800; letter-spacing: -0.02em; text-transform: uppercase; }
-.brand-logo { border-radius: 12px; box-shadow: 0 0 0 2px rgb(255 255 255 / 0.25); }
+.brand-logo { border-radius: 0; box-shadow: none; width: 44px; height: 44px; }
 .rail-item { border-radius: 16px; }
 .rail-item[aria-selected="true"] { color: #fff; background: linear-gradient(160deg, #3d7bf0, var(--card-blue)); box-shadow: 0 6px 18px rgb(0 20 80 / 0.35); }
 .card, .side-block, .hq .whatif {
