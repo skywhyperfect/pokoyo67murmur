@@ -9,6 +9,7 @@ import { computeRisk, levelLabel, zoneOf, type Scenario } from "@/lib/risk";
 import type { AlertsState } from "./App";
 import { Chat } from "./Chat";
 import { formatPeak } from "./HqTab";
+import { templateAlerts } from "@/lib/fallback";
 import { QrJoin } from "./QrJoin";
 import { Tyrna } from "./Tyrna";
 
@@ -49,8 +50,11 @@ export function CitizenTab({
   const villageId = selected ?? "zhosaly";
   const r = risk.villages.find((v) => v.village.id === villageId)!;
   const v = r.village;
-  const zone = zoneOf(r.level);
-  const alert = alerts?.alerts.find((a) => a.villageId === villageId);
+  const zone = zoneOf(r.level, r.hoursToPeak);
+  // Оповещение от штаба: текст ИИ, если штаб его сформировал для этого села; иначе — по шаблону из тех же фактов
+  // (ИИ пишет тексты для 6 самых опасных сёл, остальным уходит шаблонное).
+  const aiAlert = alerts?.alerts.find((a) => a.villageId === villageId);
+  const alert = aiAlert ?? (alerts && !alerts.error && r.level !== "low" ? templateAlerts([r]).alerts[0] : undefined);
   const [sent, setSent] = useState<string | null>(null);
   const [photo, setPhoto] = useState<{ preview: string; result?: PhotoAssessment; busy: boolean } | null>(null);
   const vName = lang === "kk" ? v.nameKk : v.nameRu;

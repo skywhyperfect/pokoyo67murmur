@@ -1,13 +1,14 @@
 "use client";
 
-import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { AlertsResponse } from "@/app/api/alerts/route";
 import { site } from "@/config/site";
 import { villages } from "@/data/syr";
 import type { Incident } from "@/lib/incidents";
 import { fromRow, getBrowserSupabase, type IncidentRow } from "@/lib/supabase";
 import { useLang } from "@/lib/i18n";
-import { computeRisk, defaultScenario, type Scenario } from "@/lib/risk";
+import { computeRisk, defaultScenario, sanitizeScenario, type Scenario } from "@/lib/risk";
+import type { RealtimeChannel } from "@supabase/supabase-js";
 import { About } from "./About";
 import { CitizenTab } from "./CitizenTab";
 import { HqTab } from "./HqTab";
@@ -121,6 +122,22 @@ export function App() {
 
   const risk = useMemo(() => computeRisk(scenario), [scenario]);
 
+  // Общая обстановка: экран штаба рассылает сценарий и оповещения всем телефонам (Supabase Realtime Broadcast).
+  // Телефон жителя показывает ту же зону и то же WhatsApp-сообщение, что сформировал штаб.
+  const live = useRef({ tab, scenario, alerts });
+  const stateChannel = useRef<RealtimeChannel | null>(null);
+  useEffect(() => {
+    live.current = { tab, scenario, alerts };
+  });
+  const broadcast = () => {
+    const { tab: tb, scenario: sc, alerts: al } = live.current;
+    if (tb !== "hq") return;
+    stateChannel.current?.send({ type: "broadcast", event: "state", payload: { scenario: sc, alerts: al } }).catch(() => {});
+  };
+  useEffect(() => {
+    if (tab === "hq") broadcast();
+  }, [tab, scenario, alerts]);
+
   // Добавить сигнал, если такого id ещё нет (свой сигнал вернётся и через Realtime).
   const merge = (i: Incident) =>
     setIncidents((list) => (list.some((x) => x.id === i.id) ? list : [i, ...list].sort((a, b) => b.at - a.at).slice(0, 30)));
@@ -141,9 +158,25 @@ export function App() {
       ?.channel("incidents-feed")
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "incidents" }, (p) => merge(fromRow(p.new as IncidentRow)))
       .subscribe();
+    const state = db
+      ?.channel("syr-state")
+      .on("broadcast", { event: "state" }, ({ payload }) => {
+        // Штаб на этом устройстве — главный, чужое состояние не принимаем.
+        if (live.current.tab === "hq" || !payload?.scenario) return;
+        const sc = sanitizeScenario(payload.scenario);
+        setScenario(sc);
+        setAlerts(payload.alerts && Array.isArray(payload.alerts.alerts) ? (payload.alerts as AlertsState) : null);
+      })
+      .on("broadcast", { event: "hello" }, () => broadcast())
+      .subscribe((status) => {
+        if (status === "SUBSCRIBED") state?.send({ type: "broadcast", event: "hello", payload: {} }).catch(() => {});
+      });
+    stateChannel.current = state ?? null;
     return () => {
       alive = false;
       if (channel) db?.removeChannel(channel);
+      if (state) db?.removeChannel(state);
+      stateChannel.current = null;
     };
   }, []);
 

@@ -23,7 +23,7 @@ function fallbackAnswer(vr: ReturnType<typeof villageRisk>, question: string) {
   if (!vr) return kk ? "Қауіп төнсе — 112-ге қоңырау шалыңыз." : "Если грозит опасность — звоните 112.";
   const { v, r } = vr;
   const peak = r.hoursToPeak === null ? null : r.hoursToPeak < 48 ? `~${r.hoursToPeak} ${kk ? "сағатта" : "ч"}` : `~${Math.round(r.hoursToPeak / 24)} ${kk ? "күнде" : "дн."}`;
-  const z = zoneOf(r.level);
+  const z = zoneOf(r.level, r.hoursToPeak);
   return kk
     ? `${z.kk}. ${peak ? `Су шыңы ${peak} күтіледі. ` : ""}Эвакопункт: ${v.evacKk}. Малды ${v.livestockKk} жаққа айдаңыз. ${v.roadRiskKk} арқылы жүрмеңіз. Құжат, дәрі, су, телефон алыңыз. Қауіп төнсе — 112 және «Көмек керек» батырмасы.\n\n(Gemini қолжетімсіз — жауап жүйе деректерінен жиналды.)`
     : `${z.ru}. ${peak ? `Пик воды ожидается через ${peak}. ` : ""}Эвакопункт: ${v.evacRu}. Скот перегоните: ${v.livestockKk}. Не ездите через: ${v.roadRiskRu}. Возьмите документы, лекарства, воду, телефон. Если грозит опасность — 112 и кнопка «Нужна помощь».\n\n(Gemini недоступен — ответ собран из данных системы.)`;
@@ -35,7 +35,7 @@ function villageFacts(vr: ReturnType<typeof villageRisk>) {
   return `
 ФАКТЫ О СЕЛЕ ЖИТЕЛЯ (посчитаны правилами системы, не меняй и не выдумывай других):
 - Село: ${v.nameKk} (${v.district})
-- Уровень риска: ${levelLabel[r.level].kk} / ${levelLabel[r.level].ru}; ${zoneOf(r.level).kk} / ${zoneOf(r.level).ru}
+- Уровень риска: ${levelLabel[r.level].kk} / ${levelLabel[r.level].ru}; ${zoneOf(r.level, r.hoursToPeak).kk} / ${zoneOf(r.level, r.hoursToPeak).ru}
 - Пик воды (су шыңы) через: ${r.hoursToPeak === null ? "угрозы нет" : `~${r.hoursToPeak} ч`}
 - Причины: ${r.reasons.length ? r.reasons.join("; ") : "нет"}
 - Эвакопункт: ${v.evacKk} / ${v.evacRu}

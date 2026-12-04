@@ -7,7 +7,11 @@ const kkZone = { red: "Қызыл аймақ", yellow: "Сары аймақ", gr
 const ruZone = { red: "Красная зона", yellow: "Жёлтая зона", green: "Зелёная зона" } as const;
 
 export function templateAlerts(targets: VillageRisk[]) {
-  const peak = (h: number | null, kk: boolean) => (h === null ? "" : kk ? `Су шыңы ~${h} сағаттан кейін.` : `Пик воды через ~${h} ч.`);
+  const peak = (h: number | null, kk: boolean) => {
+    if (h === null) return "";
+    const when = h < 48 ? (kk ? `~${h} сағаттан кейін` : `~${h} ч`) : kk ? `~${Math.round(h / 24)} күннен кейін` : `~${Math.round(h / 24)} сут`;
+    return kk ? `Су шыңы ${when}.` : `Пик воды через ${when}.`;
+  };
   const alerts = targets.map((t) => {
     const z = zoneOf(t.level).id as keyof typeof kkZone;
     const v = t.village;

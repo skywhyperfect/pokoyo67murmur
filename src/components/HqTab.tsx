@@ -179,7 +179,7 @@ export function HqTab({
           </div>
 
           {sel && (
-            <div className={`side-block village-card zone-${zoneOf(sel.level).id}`}>
+            <div className={`side-block village-card zone-${zoneOf(sel.level, sel.hoursToPeak).id}`}>
               <div className="vc-head">
                 <h3>
                   {name(sel.village)} <small>{sel.village.district}</small>
@@ -188,7 +188,7 @@ export function HqTab({
                   ×
                 </button>
               </div>
-              <p className="zone">{zoneOf(sel.level)[lang]} · {t("Су шыңы", "Пик")} {formatPeak(sel.hoursToPeak, t)}</p>
+              <p className="zone">{zoneOf(sel.level, sel.hoursToPeak)[lang]} · {t("Су шыңы", "Пик")} {formatPeak(sel.hoursToPeak, t)}</p>
               <dl className="facts">
                 <dt>{t("Эвакопункт", "Эвакопункт")}</dt>
                 <dd>{t(sel.village.evacKk, sel.village.evacRu)}</dd>

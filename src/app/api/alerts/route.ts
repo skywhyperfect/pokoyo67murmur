@@ -71,7 +71,7 @@ export async function POST(request: Request) {
     эвакопункт_ru: t.village.evacRu,
     скот_kk: t.village.livestockKk,
     население: t.village.population,
-    зона: zoneOf(t.level).ru,
+    зона: zoneOf(t.level, t.hoursToPeak).ru,
     дорога_обойти_kk: t.village.roadRiskKk,
     дорога_обойти_ru: t.village.roadRiskRu,
     объекты_под_угрозой_ru: t.village.objects.map((o) => o.nameRu),
