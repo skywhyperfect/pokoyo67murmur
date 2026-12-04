@@ -97,7 +97,7 @@ export function computeRisk(s: Scenario): { villages: VillageRisk[]; posts: Post
     const rising = parts.q + parts.jam + parts.thaw > 0;
     if (v.damWeak && rising) {
       parts.dam = 1;
-      reasons.push(`уязвимая дамба (${v.note})`);
+      reasons.push(`уязвимая дамба — история: ${v.note}`);
     }
 
     const score = parts.q + parts.jam + parts.thaw + parts.dam;

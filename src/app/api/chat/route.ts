@@ -31,7 +31,7 @@ function villageFacts(villageId: unknown, scenario: Scenario) {
 ФАКТЫ О СЕЛЕ ЖИТЕЛЯ (посчитаны правилами системы, не меняй и не выдумывай других):
 - Село: ${v.nameKk} (${v.district})
 - Уровень риска: ${levelLabel[r.level].kk} / ${levelLabel[r.level].ru}; ${zoneOf(r.level).kk} / ${zoneOf(r.level).ru}
-- Пик воды через: ${r.hoursToPeak === null ? "угрозы нет" : `~${r.hoursToPeak} ч`}
+- Пик воды (су шыңы) через: ${r.hoursToPeak === null ? "угрозы нет" : `~${r.hoursToPeak} ч`}
 - Причины: ${r.reasons.length ? r.reasons.join("; ") : "нет"}
 - Эвакопункт: ${v.evacKk} / ${v.evacRu}
 - Скот перегонять: ${v.livestockKk}
