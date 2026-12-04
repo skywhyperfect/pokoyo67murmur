@@ -59,6 +59,19 @@ export function CitizenTab({
   const [sent, setSent] = useState<string | null>(null);
   const [photo, setPhoto] = useState<{ preview: string; result?: PhotoAssessment; busy: boolean } | null>(null);
   const vName = lang === "kk" ? v.nameKk : v.nameRu;
+  // В WhatsApp: оповещение штаба, если есть; иначе — текущая обстановка села из тех же фактов.
+  const shareText =
+    alert?.[lang] ??
+    [
+      zone[lang] + ".",
+      r.hoursToPeak !== null ? t(`Су шыңы ${formatPeak(r.hoursToPeak, t)}.`, `Пик воды ${formatPeak(r.hoursToPeak, t)}.`) : "",
+      t(`Эвакопункт: ${v.evacKk}.`, `Эвакопункт: ${v.evacRu}.`),
+      t(`Малды: ${v.livestockKk}.`, `Скот: ${v.livestockKk}.`),
+      t(`${v.roadRiskKk} арқылы жүрмеңіз.`, `Не ехать через: ${v.roadRiskRu}.`),
+      t("Төтенше жағдайда: 112", "Экстренно: 112"),
+    ]
+      .filter(Boolean)
+      .join(" ");
 
   function signal(kind: "safe" | "sos") {
     addIncident(
@@ -167,14 +180,10 @@ export function CitizenTab({
             <dt>{t("Бұл жолмен жүрмеңіз", "Не ехать через")}</dt>
             <dd>{t(v.roadRiskKk, v.roadRiskRu)}</dd>
           </dl>
-          {alert && (
-            <>
-              <p className="wa-bubble wa-inline">{alert[lang]}</p>
-              <a className="wa-send wa-share" href={waShareLink(vName, villageId, alert[lang], lang)} target="_blank" rel="noreferrer">
-                {t("Көршілерге WhatsApp арқылы жіберу", "Переслать соседям в WhatsApp")}
-              </a>
-            </>
-          )}
+          {alert && <p className="wa-bubble wa-inline">{alert[lang]}</p>}
+          <a className="wa-send wa-share" href={waShareLink(vName, villageId, shareText, lang)} target="_blank" rel="noreferrer">
+            {alert ? t("Ескертуді көршілерге WhatsApp арқылы жіберу", "Переслать оповещение соседям в WhatsApp") : t("Жағдайды көршілерге WhatsApp арқылы жіберу", "Переслать обстановку соседям в WhatsApp")}
+          </a>
 
           <div className="sos">
             <button type="button" className="sos-safe" onClick={() => signal("safe")}>
