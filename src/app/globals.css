@@ -681,3 +681,46 @@ h1, h2 { font-weight: 800; letter-spacing: -0.035em; }
 .hq-tab { font-size: 18px; padding: 11px 20px; }
 @media (max-width: 720px) { .shell { grid-template-columns: minmax(0, 1fr); } .rail-item { font-size: 14px; } .hq-tab { font-size: 16.5px; } }
 .hq-detail { grid-template-columns: minmax(0, 1fr); }
+
+/* ---------- Вкладки штаба на всю ширину ---------- */
+.hq-tabs { width: 100%; justify-self: stretch; padding: 8px; }
+.hq-tab { flex: 1; justify-content: center; padding: 13px 18px; }
+@media (max-width: 720px) { .hq-tab { flex: none; } }
+.brand-logo { transition: transform 300ms cubic-bezier(.34,1.56,.64,1); }
+.brand:hover .brand-logo { transform: rotate(-8deg) scale(1.08); }
+
+/* ---------- Микро-моменты ---------- */
+@keyframes fade-up { from { opacity: 0; transform: translateY(10px); } }
+@keyframes pop-in { 0% { transform: scale(0.4); opacity: 0; } 70% { transform: scale(1.15); } }
+@keyframes soft-pulse { 50% { box-shadow: 0 0 0 6px rgb(201 42 42 / 0); } 0%, 100% { box-shadow: 0 0 0 0 rgb(201 42 42 / 0.45); } }
+@keyframes live-blink { 50% { opacity: 0.35; } }
+
+/* Смена страницы и раздела штаба — мягкое появление */
+.stage > section, .hq > :not(.hq-tabs) { animation: fade-up 320ms ease-out both; }
+.hq > :nth-child(3) { animation-delay: 40ms; }
+.hq > :nth-child(4) { animation-delay: 80ms; }
+
+/* Счётчики «выскакивают» и мягко пульсируют, если требуют внимания */
+.hq-tab-badge, .rail-badge, .rail-dot { animation: pop-in 380ms cubic-bezier(.34,1.56,.64,1) both; }
+.rail-badge { animation: pop-in 380ms cubic-bezier(.34,1.56,.64,1) both, soft-pulse 2.2s 1s ease-in-out 3; }
+.live-dot { animation: live-blink 2s ease-in-out infinite; }
+
+/* Кнопки: отклик на нажатие и наведение */
+.cta, .hq-tab, .rail-item, .rail-subitem, .replay-btn, .whatif-examples button, .lang button {
+  transition: transform 140ms ease, background-color 180ms ease, color 180ms ease, box-shadow 180ms ease;
+}
+.cta:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 8px 20px rgb(10 61 156 / 0.25); }
+.cta:active:not(:disabled), .hq-tab:active, .rail-item:active, .rail-subitem:active, .replay-btn:active, .whatif-examples button:active { transform: scale(0.96); }
+.rail-subitem:hover { transform: translateX(3px); }
+.whatif-examples button:hover { transform: translateY(-1px); border-color: var(--river); color: var(--river); }
+
+/* Карточки чуть приподнимаются под курсором */
+.card, .side-block { transition: box-shadow 220ms ease, transform 220ms ease; }
+.side-block:hover, .hq-detail .card:hover { box-shadow: 0 2px 4px rgb(10 40 110 / 0.05), 0 16px 40px rgb(10 40 110 / 0.12); }
+
+/* Новый сигнал в ленте штаба въезжает сверху */
+.incidents li { animation: fade-up 360ms ease-out both; }
+
+/* Кнопка сценария: ▶ слегка «дышит», пока сценарий не запущен */
+@keyframes play-breathe { 50% { transform: scale(1.1); } }
+.replay-btn:not(:disabled) > span[aria-hidden="true"] { display: inline-block; animation: play-breathe 1.8s ease-in-out infinite; }
