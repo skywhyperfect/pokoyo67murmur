@@ -5,6 +5,7 @@ import { ThinkingLevel, type Content, type FunctionDeclaration } from "@google/g
 import { jamSites, villages } from "@/data/syr";
 import { getAi, withFallback } from "@/lib/gemini";
 import { computeRisk, hoursToDanger, levelLabel, sanitizeScenario, zoneOf, type RiskLevel, type Scenario } from "@/lib/risk";
+import { fmtMin, planRoutes } from "@/lib/routing";
 import { getServerSupabase } from "@/lib/supabase";
 
 export type TraceStep = { tool: string; args: Record<string, unknown>; note: string };
@@ -83,6 +84,15 @@ const tools: FunctionDeclaration[] = [
       type: "object",
       properties: { village_ids: { type: "array", items: { type: "string", enum: villages.map((v) => v.id) } } },
       required: ["village_ids"],
+    },
+  },
+  {
+    name: "plan_evacuation_routes",
+    description: "Анти-заторный план выезда для одного села: делит село на кварталы и выдаёт каждому свой маршрут и окно выезда (минуты от команды), чтобы дороги не встали в пробку. Сравнивает время эвакуации с балансировкой и без неё (все сразу по одной дороге).",
+    parametersJsonSchema: {
+      type: "object",
+      properties: { village_id: { type: "string", enum: villages.map((v) => v.id) } },
+      required: ["village_id"],
     },
   },
   {
@@ -173,6 +183,15 @@ async function runTool(name: string, args: Record<string, unknown>, scenario: Sc
       const r = resourcesFor(ids, scenario);
       return { result: r, note: `${r.totals.evacuate_people} чел., автобусов ${r.totals.buses}, лодок ${r.totals.boats}` };
     }
+    case "plan_evacuation_routes": {
+      const r = risk.villages.find((x) => x.village.id === String(args.village_id));
+      if (!r) return { result: { error: "нет такого села" }, note: "нет такого села" };
+      const people = Math.round(r.village.population * EVAC_SHARE[r.level]);
+      if (people === 0) return { result: { village: r.village.nameRu, note: "риск низкий — эвакуация не нужна" }, note: `${r.village.nameRu}: эвакуация не нужна` };
+      const plan = planRoutes(r.village, people, r.hoursToPeak);
+      const result = { ...plan, waves: plan.waves.map((w) => ({ ...w, window: `${fmtMin(w.startMin)}–${fmtMin(w.endMin)} от команды` })) };
+      return { result, note: `${plan.village}: ${plan.waves.length} кварталов на ${plan.routes.filter((x) => x.zones > 0).length} дороги, ${fmtMin(plan.clearance_balanced_min)} вместо ${fmtMin(plan.clearance_naive_min)} без балансировки` };
+    }
     case "simulate_scenario": {
       const next = sanitizeScenario({ ...scenario, ...args }, scenario);
       const after = computeRisk(next);
@@ -192,7 +211,7 @@ async function runTool(name: string, args: Record<string, unknown>, scenario: Sc
 
 const SYSTEM = `Ты — ИИ-диспетчер штаба ДЧС Кызылординской области в системе «Сыр Сақшысы» (паводки на Сырдарье).
 Отвечаешь дежурному штаба. Все цифры бери ТОЛЬКО из результатов функций — не выдумывай людей, автобусы, часы, сёла.
-Сначала запроси нужные данные (обычно get_village_risks, затем estimate_resources для сёл под угрозой; get_incidents — если важны сигналы жителей; get_situation — если нужна гидрология; simulate_scenario — если спрашивают «что если»).
+Сначала запроси нужные данные (обычно get_village_risks, затем estimate_resources для сёл под угрозой; get_incidents — если важны сигналы жителей; get_situation — если нужна гидрология; simulate_scenario — если спрашивают «что если»; plan_evacuation_routes — если спрашивают про маршруты, выезд, пробки или очерёдность кварталов: тогда перечисли кварталы с маршрутом и окном выезда и сравни время с балансировкой и без).
 Этапы: эвакуировать СЕЙЧАС — сёла, где пик через 48 ч и меньше (ресурсы считай для них); где пик позже — «готовность»: оповестить, подготовить транспорт и бригады, перегнать скот.
 Итог — короткий план действий:
 1) очерёдность сёл (кого первым и почему: часы до пика, затор, слабая дамба, SOS, больницы, скотомогильники);
