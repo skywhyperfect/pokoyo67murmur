@@ -7,7 +7,7 @@ import { sanitizeScenario, type Scenario } from "@/lib/risk";
 // Агент «Что будет, если…»: вводная словами (рус/каз) → ИИ переводит её в параметры сценария.
 // Дальше риск пересчитывают те же правила — ИИ не рисует зону затопления сам.
 
-export type WhatIfResponse = { scenario?: Scenario; changesRu?: string[]; cached?: boolean; error?: string };
+export type WhatIfResponse = { scenario?: Scenario; changesRu?: string[]; changesKk?: string[]; cached?: boolean; error?: string };
 
 const schema = {
   type: Type.OBJECT,
@@ -20,9 +20,10 @@ const schema = {
     jamSite: { type: Type.STRING, enum: jamSites.map((j) => j.id) },
     climate: { type: Type.STRING, enum: ["norm", "anomaly"] },
     soilSaturated: { type: Type.BOOLEAN },
-    changesRu: { type: Type.ARRAY, items: { type: Type.STRING }, description: "Что изменено, кратко, по пунктам" },
+    changesRu: { type: Type.ARRAY, items: { type: Type.STRING }, description: "Что изменено, кратко, по пунктам, на русском" },
+    changesKk: { type: Type.ARRAY, items: { type: Type.STRING }, description: "То же на казахском" },
   },
-  required: ["dischargeM3s", "koksaraiPct", "airTempC", "tempDropC", "shymkentTempC", "jamSite", "climate", "soilSaturated", "changesRu"],
+  required: ["dischargeM3s", "koksaraiPct", "airTempC", "tempDropC", "shymkentTempC", "jamSite", "climate", "soilSaturated", "changesRu", "changesKk"],
 };
 
 export async function POST(request: Request) {
@@ -62,6 +63,7 @@ export async function POST(request: Request) {
     return Response.json({
       scenario: sanitizeScenario(out, { ...current, photoVillages }),
       changesRu: Array.isArray(out.changesRu) ? out.changesRu.map(String).slice(0, 8) : [],
+      changesKk: Array.isArray(out.changesKk) ? out.changesKk.map(String).slice(0, 8) : [],
     } satisfies WhatIfResponse);
   } catch (err) {
     // ИИ недоступен — разбираем вводную простыми правилами (числа и ключевые слова).

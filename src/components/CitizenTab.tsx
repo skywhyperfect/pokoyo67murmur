@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { PhotoAssessment } from "@/app/api/photo/route";
 import { villages } from "@/data/syr";
+import { useLang } from "@/lib/i18n";
 import { newIncident, type Incident } from "@/lib/incidents";
 import { computeRisk, levelLabel, zoneOf, type Scenario } from "@/lib/risk";
 import type { AlertsState } from "./App";
@@ -43,22 +44,41 @@ export function CitizenTab({
   alerts: AlertsState;
   addIncident: (i: Incident) => void;
 }) {
+  const { lang, t } = useLang();
   const villageId = selected ?? "zhosaly";
   const r = risk.villages.find((v) => v.village.id === villageId)!;
+  const v = r.village;
   const zone = zoneOf(r.level);
   const alert = alerts?.alerts.find((a) => a.villageId === villageId);
   const [sent, setSent] = useState<string | null>(null);
   const [photo, setPhoto] = useState<{ preview: string; result?: PhotoAssessment; busy: boolean } | null>(null);
+  const vName = lang === "kk" ? v.nameKk : v.nameRu;
 
   function signal(kind: "safe" | "sos") {
     addIncident(
       newIncident(
         kind === "sos"
-          ? { source: "sos", villageId, severity: "danger", title: `${r.village.nameKk}: нужна эвакуация / лодка`, detail: "Житель отправил SOS с геопозицией (демо)" }
-          : { source: "safe", villageId, severity: "info", title: `${r.village.nameKk}: житель в безопасности`, detail: "Отметка «Мен аманмын»" },
+          ? {
+              source: "sos",
+              villageId,
+              severity: "danger",
+              title: t(`${v.nameKk}: қайық не эвакуация керек`, `${v.nameRu}: нужна лодка или эвакуация`),
+              detail: t("Тұрғын геолокациясымен SOS жіберді (демо)", "Житель отправил SOS с геопозицией (демо)"),
+            }
+          : {
+              source: "safe",
+              villageId,
+              severity: "info",
+              title: t(`${v.nameKk}: тұрғын аман`, `${v.nameRu}: житель в безопасности`),
+              detail: t("«Мен аманмын» белгісі", "Отметка «Я в безопасности»"),
+            },
       ),
     );
-    setSent(kind === "sos" ? "SOS штабқа жіберілді / SOS отправлен в штаб" : "Белгі жіберілді / Отметка отправлена");
+    setSent(
+      kind === "sos"
+        ? t("SOS штабқа жіберілді. Құтқарушылар хабардар.", "SOS отправлен в штаб. Спасатели получили сигнал.")
+        : t("Белгі штабқа жіберілді.", "Отметка отправлена в штаб."),
+    );
   }
 
   async function onPhoto(file: File | undefined) {
@@ -83,26 +103,26 @@ export function CitizenTab({
             source: "photo",
             villageId,
             severity: result.severity >= 4 ? "danger" : result.severity >= 3 ? "warn" : "info",
-            title: `${r.village.nameKk}: фото жителя, опасность ${result.severity}/5`,
+            title: t(`${v.nameKk}: тұрғын суреті, қауіп ${result.severity}/5`, `${v.nameRu}: фото жителя, опасность ${result.severity}/5`),
             detail: result.summaryRu,
           }),
         );
       }
     } catch {
-      setPhoto({ preview, busy: false, result: { error: "Нет связи с сервером." } as PhotoAssessment });
+      setPhoto({ preview, busy: false, result: { error: t("Сервермен байланыс жоқ.", "Нет связи с сервером.") } as PhotoAssessment });
     }
   }
 
   return (
     <section className="panel" aria-labelledby="cit-title">
       <div className="panel-head">
-        <h2 id="cit-title">Тұрғынға / Жителю</h2>
-        <label className="control control-inline">
-          <span>Менің ауылым / моё село</span>
+        <h2 id="cit-title">{t("Тұрғынға", "Жителю")}</h2>
+        <label className="village-pick">
+          <span>{t("Менің ауылым", "Моё село")}</span>
           <select value={villageId} onChange={(e) => setSelected(e.target.value)}>
-            {villages.map((v) => (
-              <option key={v.id} value={v.id}>
-                {v.nameKk}
+            {villages.map((x) => (
+              <option key={x.id} value={x.id}>
+                {lang === "kk" ? x.nameKk : x.nameRu}
               </option>
             ))}
           </select>
@@ -112,62 +132,67 @@ export function CitizenTab({
       <div className="citizen">
         <div className={`card zone-card zone-${zone.id}`}>
           <div className="zone-top">
-            <Tyrna size={56} />
+            <Tyrna size={64} />
             <div>
-              <p className="zone-title">{zone.kk}</p>
-              <p className="muted">{zone.ru}</p>
+              <p className="zone-village">{vName}</p>
+              <p className="zone-title">{zone[lang]}</p>
             </div>
           </div>
           <dl className="facts">
-            <dt>Қауіп / риск</dt>
-            <dd>
-              {levelLabel[r.level].kk} / {levelLabel[r.level].ru}
-            </dd>
-            <dt>Су шыңы / пик воды</dt>
-            <dd>{formatPeak(r.hoursToPeak)}</dd>
-            <dt>Эвакопункт</dt>
-            <dd>{r.village.evacKk}</dd>
-            <dt>Мал / скот</dt>
-            <dd>{r.village.livestockKk}</dd>
-            <dt>Бұл жолмен жүрмеңіз / не ехать</dt>
-            <dd>{r.village.roadRiskKk}</dd>
+            <dt>{t("Қауіп деңгейі", "Уровень риска")}</dt>
+            <dd>{levelLabel[r.level][lang]}</dd>
+            <dt>{t("Су шыңы", "Пик воды")}</dt>
+            <dd>{r.hoursToPeak === null ? t("күтілмейді", "не ожидается") : formatPeak(r.hoursToPeak, t)}</dd>
+            <dt>{t("Эвакопункт", "Эвакопункт")}</dt>
+            <dd>{t(v.evacKk, v.evacRu)}</dd>
+            <dt>{t("Малды апару", "Куда перегнать скот")}</dt>
+            <dd>{v.livestockKk}</dd>
+            <dt>{t("Бұл жолмен жүрмеңіз", "Не ехать через")}</dt>
+            <dd>{t(v.roadRiskKk, v.roadRiskRu)}</dd>
           </dl>
-          {alert && <p className="wa-bubble wa-inline">{alert.kk}</p>}
+          {alert && <p className="wa-bubble wa-inline">{alert[lang]}</p>}
 
           <div className="sos">
             <button type="button" className="sos-safe" onClick={() => signal("safe")}>
-              Мен аманмын / Я в безопасности
+              {t("Мен аманмын", "Я в безопасности")}
             </button>
             <button type="button" className="sos-help" onClick={() => signal("sos")}>
-              Көмек керек: қайық / эвакуация
+              {t("Көмек керек: қайық, эвакуация", "Нужна помощь: лодка, эвакуация")}
             </button>
           </div>
-          {sent && <p className="muted" role="status">{sent}</p>}
+          {sent && (
+            <p className="sent" role="status">
+              {sent}
+            </p>
+          )}
 
           <label className="photo-btn">
-            Суретке түсіріп жіберу / Сфотографировать воду или дамбу
+            {t("Су не бөгетті суретке түсіріп жіберу", "Сфотографировать воду или дамбу")}
             <input type="file" accept="image/*" capture="environment" onChange={(e) => onPhoto(e.target.files?.[0])} hidden />
           </label>
           {photo && (
             <div className="photo-result">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={photo.preview} alt="Фото жителя" />
+              <img src={photo.preview} alt={t("Тұрғын суреті", "Фото жителя")} />
               <div>
                 {photo.busy ? (
-                  <p>ИИ суретті талдап жатыр… / ИИ анализирует фото…</p>
+                  <p>{t("ЖИ суретті талдап жатыр…", "ИИ анализирует фото…")}</p>
                 ) : photo.result?.error ? (
                   <p className="bubble bubble-error">{photo.result.error}</p>
                 ) : photo.result && !photo.result.relevant ? (
-                  <p>На фото не видно признаков паводка. Сигнал в штаб не отправлен.</p>
+                  <p>{t("Суретте тасқын белгілері көрінбейді. Штабқа жіберілмеді.", "На фото нет признаков паводка. В штаб не отправлено.")}</p>
                 ) : (
                   photo.result && (
                     <>
                       <p>
-                        <strong>Опасность {photo.result.severity}/5.</strong> {photo.result.summaryRu}
+                        <strong>
+                          {t("Қауіп", "Опасность")} {photo.result.severity}/5.
+                        </strong>{" "}
+                        {t(photo.result.adviceKk, photo.result.adviceRu)}
                       </p>
-                      <p>{photo.result.adviceKk}</p>
                       <p className="muted">
-                        Сигнал отправлен в штаб ДЧС.{photo.result.severity >= 4 ? " Риск села повышен (+1 в формуле)." : ""}
+                        {t("Сигнал ТЖ штабына жіберілді.", "Сигнал отправлен в штаб ДЧС.")}
+                        {photo.result.severity >= 4 ? t(" Ауылдың қаупі көтерілді (+1).", " Риск села повышен (+1).") : ""}
                       </p>
                     </>
                   )
@@ -177,7 +202,7 @@ export function CitizenTab({
           )}
         </div>
 
-        <Chat villageId={villageId} scenario={scenario} />
+        <Chat key={villageId} villageId={villageId} scenario={scenario} />
       </div>
     </section>
   );

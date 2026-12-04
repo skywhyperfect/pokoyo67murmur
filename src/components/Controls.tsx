@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { WhatIfResponse } from "@/app/api/whatif/route";
 import { AIR_TEMP, DISCHARGE, KOKSARAI, SHYMKENT_TEMP, TEMP_DROP, jamSites } from "@/data/syr";
+import { useLang } from "@/lib/i18n";
 import type { Scenario } from "@/lib/risk";
 
 function Range({
@@ -24,8 +25,11 @@ function Range({
 }) {
   return (
     <label className="control">
-      <span>
-        {label}: <strong>{value} {unit}</strong>
+      <span className="control-label">
+        {label}
+        <strong>
+          {value} {unit}
+        </strong>
       </span>
       <input type="range" min={range.min} max={range.max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} />
       <small>{hint}</small>
@@ -34,70 +38,71 @@ function Range({
 }
 
 export function ScenarioControls({ scenario: s, setScenario }: { scenario: Scenario; setScenario: (s: Scenario) => void }) {
+  const { t } = useLang();
   const set = (patch: Partial<Scenario>) => setScenario({ ...s, ...patch });
   return (
     <div className="controls">
       <fieldset className="controls-group">
-        <legend>Жоғарғы ағыс / Верховья</legend>
+        <legend>{t("Жоғарғы ағыс", "Верховья")}</legend>
         <Range
-          label="Сброс Шардары"
+          label={t("Шардара су тастауы", "Сброс Шардары")}
           value={s.dischargeM3s}
           unit="м³/с"
           range={DISCHARGE}
           step={DISCHARGE.step}
-          hint={`обычно 800–1250, тех. максимум ${DISCHARGE.realMax}`}
+          hint={t(`әдетте 800–1250, техникалық шегі ${DISCHARGE.realMax}`, `обычно 800–1250, технический максимум ${DISCHARGE.realMax}`)}
           onChange={(n) => set({ dischargeM3s: n })}
         />
         <Range
-          label="Заполнение Коксарая"
+          label={t("Көксарай толуы", "Заполнение Коксарая")}
           value={s.koksaraiPct}
           unit="%"
           range={KOKSARAI}
-          hint="выше 85% контррегулятор не забирает излишек"
+          hint={t("85%-дан жоғары артық суды қабылдай алмайды", "выше 85% не забирает излишек сброса")}
           onChange={(n) => set({ koksaraiPct: n })}
         />
         <Range
-          label="Шымкент (бассейн Арыса)"
+          label={t("Шымкент (Арыс алабы)", "Шымкент (бассейн Арыса)")}
           value={s.shymkentTempC}
           unit="°C"
           range={SHYMKENT_TEMP}
-          hint="теплее +5 °C — таяние, приток Арыса ниже Шардары"
+          hint={t("+5 °C-тан жылы — қар ериді, Арыс суы қосылады", "теплее +5 °C — таяние, приток Арыса ниже Шардары")}
           onChange={(n) => set({ shymkentTempC: n })}
         />
-        <label className="control">
-          <span>Климат</span>
-          <div className="seg" role="group" aria-label="Климатический сценарий">
+        <div className="control">
+          <span className="control-label">{t("Климат", "Климат")}</span>
+          <div className="seg" role="group" aria-label={t("Климат сценарийі", "Климатический сценарий")}>
             <button type="button" aria-pressed={s.climate === "norm"} onClick={() => set({ climate: "norm" })}>
-              Норма
+              {t("Қалыпты", "Норма")}
             </button>
             <button type="button" aria-pressed={s.climate === "anomaly"} onClick={() => set({ climate: "anomaly" })}>
-              Аномальный год
+              {t("Аномал жыл", "Аномальный год")}
             </button>
           </div>
-          <small>быстрое таяние ледников Тянь-Шаня + ливневый сток: +300 м³/с</small>
-        </label>
+          <small>{t("Тянь-Шань мұздықтары тез ериді, жаңбыр суы: +300 м³/с", "быстрое таяние ледников Тянь-Шаня и ливни: +300 м³/с")}</small>
+        </div>
       </fieldset>
 
       <fieldset className="controls-group">
-        <legend>Төменгі ағыс / Низовья</legend>
+        <legend>{t("Төменгі ағыс", "Низовья")}</legend>
         <Range
-          label="Воздух"
+          label={t("Ауа температурасы", "Температура воздуха")}
           value={s.airTempC}
           unit="°C"
           range={AIR_TEMP}
-          hint="−2…+6 °C — оттепель, ледоход"
+          hint={t("−2…+6 °C — жылымық, мұз жүреді", "−2…+6 °C — оттепель, ледоход")}
           onChange={(n) => set({ airTempC: n })}
         />
         <Range
-          label="Похолодание за 3 сут."
+          label={t("3 тәулікте суыту", "Похолодание за 3 суток")}
           value={s.tempDropC}
           unit="°C"
           range={TEMP_DROP}
-          hint="резко после оттепели — шуга и зажоры"
+          hint={t("жылымықтан кейін күрт суыса — шуга, кептеліс", "резко после оттепели — шуга и зажоры")}
           onChange={(n) => set({ tempDropC: n })}
         />
         <label className="control">
-          <span>Ледовый затор</span>
+          <span className="control-label">{t("Мұз кептелісі", "Ледовый затор")}</span>
           <select value={s.jamSite} onChange={(e) => set({ jamSite: e.target.value })}>
             {jamSites.map((j) => (
               <option key={j.id} value={j.id}>
@@ -105,13 +110,13 @@ export function ScenarioControls({ scenario: s, setScenario }: { scenario: Scena
               </option>
             ))}
           </select>
-          <small>задаёт оператор, ИИ по спутнику или детектор постов</small>
+          <small>{t("оператор, спутниктік ЖИ немесе бекет детекторы белгілейді", "задаёт оператор, ИИ по спутнику или детектор постов")}</small>
         </label>
         <label className="control control-check">
           <input type="checkbox" checked={s.soilSaturated} onChange={(e) => set({ soilSaturated: e.target.checked })} />
           <span>
-            Почва поймы насыщена влагой
-            <small>не впитывает — пропускная способность −10% (SMAP / Sentinel-1)</small>
+            {t("Жайылма топырағы ылғалға қаныққан", "Почва поймы насыщена влагой")}
+            <small>{t("суды сіңірмейді: өткізу қабілеті −10%", "не впитывает воду: пропускная способность −10%")}</small>
           </span>
         </label>
       </fieldset>
@@ -119,14 +124,22 @@ export function ScenarioControls({ scenario: s, setScenario }: { scenario: Scena
   );
 }
 
-const whatIfExamples = [
-  "Температура в Шымкенте +12, Шардара увеличила сброс на 400, у Тасбогета затор",
-  "Резко похолодало до −15 после оттепели, Коксарай заполнен на 95%",
-  "Аномальный год, почва перенасыщена, сброс 2000",
-];
+const whatIfExamples = {
+  kk: [
+    "Шымкентте +12, Шардара су тастауын 400-ге көбейтті, Тасбөгет маңында кептеліс",
+    "Жылымықтан кейін −15-ке дейін күрт суытты, Көксарай 95%",
+    "Аномал жыл, топырақ қаныққан, су тастауы 2000",
+  ],
+  ru: [
+    "Температура в Шымкенте +12, Шардара увеличила сброс на 400, у Тасбогета затор",
+    "Резко похолодало до −15 после оттепели, Коксарай заполнен на 95%",
+    "Аномальный год, почва перенасыщена, сброс 2000",
+  ],
+};
 
 /** Агент «Что будет, если…»: вводная словами → ИИ выставляет параметры → правила пересчитывают риск. */
 export function WhatIf({ scenario, setScenario }: { scenario: Scenario; setScenario: (s: Scenario) => void }) {
+  const { lang, t } = useLang();
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<WhatIfResponse | null>(null);
@@ -145,15 +158,15 @@ export function WhatIf({ scenario, setScenario }: { scenario: Scenario; setScena
       setResult(data);
       if (data.scenario) setScenario(data.scenario);
     } catch {
-      setResult({ error: "Нет связи с сервером." });
+      setResult({ error: t("Сервермен байланыс жоқ.", "Нет связи с сервером.") });
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <div className="card whatif">
-      <h3>«Не болады, егер…» / Что будет, если…</h3>
+    <div className="whatif">
+      <h3>{t("Егер… не болады?", "Что будет, если…")}</h3>
       <form
         className="whatif-form"
         onSubmit={(e) => {
@@ -164,15 +177,15 @@ export function WhatIf({ scenario, setScenario }: { scenario: Scenario; setScena
         <input
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder="Вводная словами: «Шардара +400, у Тасбогета затор…»"
-          aria-label="Вводная для сценария"
+          placeholder={t("Жағдайды сөзбен жазыңыз: «Шардара +400, Тасбөгетте кептеліс…»", "Опишите вводную словами: «Шардара +400, у Тасбогета затор…»")}
+          aria-label={t("Сценарий кіріспесі", "Вводная для сценария")}
         />
         <button type="submit" className="cta" disabled={busy || !text.trim()}>
-          {busy ? "ИИ есептеп жатыр…" : "Пересчитать"}
+          {busy ? t("ЖИ есептеп жатыр…", "ИИ считает…") : t("Қайта есептеу", "Пересчитать")}
         </button>
       </form>
       <div className="whatif-examples">
-        {whatIfExamples.map((ex) => (
+        {whatIfExamples[lang].map((ex) => (
           <button key={ex} type="button" onClick={() => run(ex)} disabled={busy}>
             {ex}
           </button>
@@ -181,13 +194,18 @@ export function WhatIf({ scenario, setScenario }: { scenario: Scenario; setScena
       {result?.error && <p className="bubble bubble-error">{result.error}</p>}
       {result?.changesRu && result.changesRu.length > 0 && (
         <ul className="whatif-changes" aria-live="polite">
-          {result.changesRu.map((c) => (
+          {(lang === "kk" && result.changesKk?.length ? result.changesKk : result.changesRu).map((c) => (
             <li key={c}>{c}</li>
           ))}
         </ul>
       )}
-      {result?.cached && <p className="muted">Gemini недоступен — вводную разобрали простыми правилами.</p>}
-      <p className="muted">ИИ только переводит вводную в параметры. Зону затопления пересчитывают прозрачные правила.</p>
+      {result?.cached && <p className="muted">{t("Gemini қолжетімсіз — мәтін қарапайым ережелермен талданды.", "Gemini недоступен — вводную разобрали простыми правилами.")}</p>}
+      <p className="muted">
+        {t(
+          "ЖИ тек сөзді параметрге аударады. Су басу аймағын ашық ережелер қайта есептейді.",
+          "ИИ только переводит вводную в параметры. Зону затопления пересчитывают прозрачные правила.",
+        )}
+      </p>
     </div>
   );
 }

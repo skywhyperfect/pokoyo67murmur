@@ -35,21 +35,21 @@ export function parseWhatIf(text: string, cur: Scenario): { scenario: Scenario; 
   };
   // В JS \w не ловит кириллицу — буквы перечисляем явно.
   const L = "[а-яёәіңғүұқөһ]*";
-  const plus = num(new RegExp(`(?:увелич${L}|подня${L}|добав${L})\\s*(?:сброс${L}\\s*)?(?:на\\s*)?(\\d{2,4})`)) ?? num(new RegExp(`сброс${L}\\s*\\+\\s*(\\d{2,4})`));
-  const abs = num(new RegExp(`сброс${L}\\s*(?:до\\s*)?(\\d{3,4})`));
-  if (plus !== null && /сброс|шардар/.test(t)) next.dischargeM3s = cur.dischargeM3s + plus;
+  const plus = num(new RegExp(`(?:увелич${L}|подня${L}|добав${L})\\s*(?:сброс${L}\\s*)?(?:на\\s*)?(\\d{2,4})`)) ?? num(new RegExp(`(\\d{2,4})\\s*-?\\s*(?:ге|ке|қа|ға)?\\s*көбейт`)) ?? num(new RegExp(`сброс${L}\\s*\\+\\s*(\\d{2,4})`));
+  const abs = num(new RegExp(`(?:сброс|тастау)${L}\\s*(?:до\\s*)?(\\d{3,4})`));
+  if (plus !== null && /сброс|шардар|тастау/.test(t)) next.dischargeM3s = cur.dischargeM3s + plus;
   else if (abs !== null) next.dischargeM3s = abs;
   const shym = num(new RegExp(`шымкент${L}[^\\d+-]*([+-]?\\d{1,2})`));
   if (shym !== null) next.shymkentTempC = shym;
-  const kok = num(new RegExp(`коксара${L}[^\\d]*(\\d{2,3})\\s*%`));
+  const kok = num(new RegExp(`(?:коксара|көксара)${L}[^\\d]*(\\d{2,3})\\s*%`));
   if (kok !== null) next.koksaraiPct = kok;
-  const cold = num(new RegExp(`(?:похолод${L}|суыт${L})[^\\d-]*(-?\\d{1,2})`));
+  const cold = num(/(-?\d{1,2})\s*-?\s*(?:ке|ге|қа|ға)?\s*дейін[^.,]*суыт/) ?? num(new RegExp(`похолод${L}[^\\d-]*(-?\\d{1,2})`));
   if (cold !== null) {
     next.airTempC = -Math.abs(cold);
     next.tempDropC = Math.max(0, cur.airTempC - next.airTempC);
   }
-  if (/аномал|ледник|ливн/.test(t)) next.climate = "anomaly";
-  if (/почв[а-я]*\s*(пере)?насыщ|насыщ[а-я]*\s*почв/.test(t)) next.soilSaturated = true;
+  if (/аномал|ледник|ливн|мұздық/.test(t)) next.climate = "anomaly";
+  if (/почв[а-я]*\s*(пере)?насыщ|насыщ[а-я]*\s*почв|топырақ[а-яәіңғүұқөһ]*\s*қаны/.test(t)) next.soilSaturated = true;
   if (/затор[а-я]*\s*(убрал|нет)|кептеліс жоқ/.test(t)) next.jamSite = "none";
   else {
     const stems: Record<string, string> = { tasboget: "тасб[оө]гет", kalzhan: "калжан|қалжан", zhosaly: "жосал", kyzyltam: "кызылтам|қызылтам", kazaly: "казал|қазал" };

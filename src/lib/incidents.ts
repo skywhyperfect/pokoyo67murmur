@@ -9,11 +9,11 @@ export type Incident = {
   severity: "info" | "warn" | "danger";
 };
 
-export const sourceLabel: Record<Incident["source"], string> = {
-  satellite: "Спутник · ИИ",
-  sos: "SOS от жителя",
-  safe: "Житель в безопасности",
-  photo: "Фото от жителя · ИИ",
+export const sourceLabel: Record<Incident["source"], { kk: string; ru: string }> = {
+  satellite: { kk: "Спутник, ЖИ", ru: "Спутник, ИИ" },
+  sos: { kk: "Тұрғыннан SOS", ru: "SOS от жителя" },
+  safe: { kk: "Тұрғын аман", ru: "Житель в безопасности" },
+  photo: { kk: "Тұрғын суреті, ЖИ", ru: "Фото жителя, ИИ" },
 };
 
 export const newIncident = (i: Omit<Incident, "id" | "at">): Incident => ({ ...i, id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, at: Date.now() });

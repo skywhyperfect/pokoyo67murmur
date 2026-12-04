@@ -35,6 +35,14 @@ export type Village = {
 
 export type CriticalObject = { type: "school" | "hospital" | "power" | "burial" | "water"; nameRu: string };
 
+export const objectLabelKk: Record<CriticalObject["type"], string> = {
+  school: "Мектеп",
+  hospital: "Аурухана / ФАП",
+  power: "ЭБЖ / қосалқы станция",
+  burial: "Мал қорымы (күйдіргі) — экологиялық қауіп",
+  water: "Су алу орны",
+};
+
 export const objectLabel: Record<CriticalObject["type"], string> = {
   school: "Школа",
   hospital: "Больница / ФАП",

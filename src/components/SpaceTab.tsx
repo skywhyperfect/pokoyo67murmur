@@ -4,12 +4,23 @@ import { useState } from "react";
 import type { SatAnalysis } from "@/app/api/satellite/route";
 import { satSites as allSites, snapshotUrl } from "@/data/satellite";
 import { jamSites } from "@/data/syr";
+import { useLang } from "@/lib/i18n";
 import { newIncident, type Incident } from "@/lib/incidents";
 import { ICE_FROM_KM, computeRisk, levelLabel, waveHoursTo, type Scenario } from "@/lib/risk";
 import { ScenarioControls } from "./Controls";
 
 // Показываем только участки, для которых уже подобраны чистые снимки.
 const satSites = allSites.filter((s) => s.frames.length > 0);
+
+const cascadePoints = [
+  { kk: "Шардара, су тастау", ru: "Шардара, сброс", km: 0 },
+  { kk: "Көксарай", ru: "Коксарай", km: 150 },
+  { kk: "Жаңақорған", ru: "Жанакорган", km: 330 },
+  { kk: "Шиелі", ru: "Шиели", km: 430 },
+  { kk: "Қызылорда", ru: "Кызылорда", km: 570 },
+  { kk: "Жосалы", ru: "Жосалы", km: 835 },
+  { kk: "Қазалы", ru: "Казалы", km: 1010 },
+];
 
 export function SpaceTab({
   scenario,
@@ -24,6 +35,7 @@ export function SpaceTab({
   addIncident: (i: Incident) => void;
   goHq: () => void;
 }) {
+  const { lang, t } = useLang();
   const [siteId, setSiteId] = useState(satSites[0].id);
   const site = satSites.find((s) => s.id === siteId)!;
   const [frameIdx, setFrameIdx] = useState(Math.max(0, site.frames.length - 1));
@@ -31,6 +43,7 @@ export function SpaceTab({
   const [analysis, setAnalysis] = useState<{ key: string; busy: boolean; result?: SatAnalysis; raised?: boolean } | null>(null);
   const frameKey = frame ? `${site.id}|${frame.date}` : "";
   const current = analysis?.key === frameKey ? analysis : null;
+  const jamLabel = (id: string) => jamSites.find((j) => j.id === id)?.label;
 
   async function analyze() {
     if (!frame) return;
@@ -51,52 +64,51 @@ export function SpaceTab({
             source: "satellite",
             villageId: site.jamSiteId,
             severity: "danger",
-            title: `${site.nameKk}: ИИ обнаружил ${result.jamSigns ? "признаки ледового затора" : "выход воды из русла"} (${frame.date})`,
-            detail: `${result.findingsRu} Уверенность ${Math.round(result.confidence * 100)}%. Затор автоматически добавлен в сценарий штаба.`,
+            title: t(
+              `${site.nameKk}: ЖИ ${result.jamSigns ? "мұз кептелісінің белгілерін" : "судың арнадан шыққанын"} тапты (${frame.date})`,
+              `${site.nameKk}: ИИ обнаружил ${result.jamSigns ? "признаки ледового затора" : "выход воды из русла"} (${frame.date})`,
+            ),
+            detail: t(
+              `${result.findingsKk} Сенімділік ${Math.round(result.confidence * 100)}%. Кептеліс штаб сценарийіне өзі қосылды.`,
+              `${result.findingsRu} Уверенность ${Math.round(result.confidence * 100)}%. Затор автоматически добавлен в сценарий штаба.`,
+            ),
           }),
         );
       }
       setAnalysis({ key: frameKey, busy: false, result, raised: danger });
     } catch {
-      setAnalysis({ key: frameKey, busy: false, result: { error: "Нет связи с сервером." } as SatAnalysis });
+      setAnalysis({ key: frameKey, busy: false, result: { error: t("Сервермен байланыс жоқ.", "Нет связи с сервером.") } as SatAnalysis });
     }
   }
 
   // Формула для самого опасного села — каждое слагаемое видно и меняется ползунками.
   const top = [...risk.villages].sort((a, b) => b.score - a.score)[0];
-  const cascade = [
-    { name: "Шардара (сброс)", km: 0 },
-    { name: "Көксарай", km: 150 },
-    { name: "Жаңақорған", km: 330 },
-    { name: "Шиелі", km: 430 },
-    { name: "Қызылорда", km: 570 },
-    { name: "Жосалы", km: 835 },
-    { name: "Қазалы", km: 1010 },
-  ].map((c) => ({
+  const cascade = cascadePoints.map((c) => ({
     ...c,
     hours: waveHoursTo(c.km, scenario),
     ice: c.km >= ICE_FROM_KM && scenario.airTempC <= 2,
     q: c.km === 0 ? scenario.dischargeM3s : risk.inflow.total,
   }));
+  const r = current?.result;
 
   return (
     <section className="panel" aria-labelledby="space-title">
       <div className="panel-head">
-        <h2 id="space-title">Болжам: жоғарғы ағыс, климат, ғарыш / Прогноз за 3–14 дней</h2>
-        <span className="demo-badge">спутник — реальные снимки NASA/ESA</span>
+        <h2 id="space-title">{t("Болжам: 3–14 күн бұрын", "Прогноз за 3–14 дней")}</h2>
+        <span className="demo-badge">{t("спутник суреттері нақты: NASA, ESA", "спутниковые снимки реальные: NASA, ESA")}</span>
       </div>
 
       <div className="space">
         <div className="card sat">
           <div className="sat-head">
-            <h3>Спутниковый ИИ-детектор: сравнение с летним руслом</h3>
+            <h3>{t("Спутниктік ЖИ-детектор", "Спутниковый ИИ-детектор")}</h3>
             <select
               value={siteId}
               onChange={(e) => {
                 setSiteId(e.target.value);
                 setFrameIdx(Math.max(0, (satSites.find((s) => s.id === e.target.value)?.frames.length ?? 1) - 1));
               }}
-              aria-label="Участок реки"
+              aria-label={t("Өзен учаскесі", "Участок реки")}
             >
               {satSites.map((s) => (
                 <option key={s.id} value={s.id}>
@@ -105,25 +117,33 @@ export function SpaceTab({
               ))}
             </select>
           </div>
+          <p className="muted">
+            {t(
+              "ЖИ суретті жазғы арнамен салыстырады: су не мұз арнадан асып кетсе — дабыл.",
+              "ИИ сравнивает снимок с летним руслом: если вода или лёд вышли за его пределы — тревога.",
+            )}
+          </p>
 
-          {frame ? (
+          {frame && (
             <>
               <div className="sat-pair">
                 <figure className="sat-frame sat-baseline">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={snapshotUrl(site, site.baseline.date, site.baseline.layer, 480, 300)} alt={`Эталон: ${site.nameKk} летом ${site.baseline.date}`} />
-                  <figcaption>Эталон: лето {site.baseline.date}, обычное русло</figcaption>
+                  <img
+                    src={snapshotUrl(site, site.baseline.date, site.baseline.layer, 480, 300)}
+                    alt={t(`${site.nameKk}, жаз ${site.baseline.date}`, `${site.nameKk} летом, ${site.baseline.date}`)}
+                  />
+                  <figcaption>{t(`Эталон: жаз, ${site.baseline.date}`, `Эталон: лето, ${site.baseline.date}`)}</figcaption>
                 </figure>
                 <figure className="sat-frame">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={snapshotUrl(site, frame.date, frame.layer)} alt={`Снимок Сырдарьи, ${site.nameKk}, ${frame.date}`} />
+                  <img src={snapshotUrl(site, frame.date, frame.layer)} alt={t(`Сырдария, ${site.nameKk}, ${frame.date}`, `Сырдарья, ${site.nameKk}, ${frame.date}`)} />
                   <figcaption>
-                    {frame.date} · {frame.layer === "S30" ? "Sentinel-2" : "Landsat"} (HLS, 30 м) · NASA Worldview
-                    {frame.note ? ` · ${frame.note}` : ""}
+                    {frame.date}, {frame.layer === "S30" ? "Sentinel-2" : "Landsat"}, 30 {t("м", "м")}
                   </figcaption>
                 </figure>
               </div>
-              <div className="sat-strip" role="group" aria-label="Даты снимков">
+              <div className="sat-strip" role="group" aria-label={t("Сурет күндері", "Даты снимков")}>
                 {site.frames.map((f, i) => (
                   <button key={f.date} type="button" aria-pressed={i === frameIdx} onClick={() => setFrameIdx(i)}>
                     {f.date}
@@ -131,31 +151,46 @@ export function SpaceTab({
                 ))}
               </div>
               <button type="button" className="cta" onClick={analyze} disabled={current?.busy}>
-                {current?.busy ? "ИИ снимокты талдап жатыр…" : "ИИ талдау / Проанализировать снимок"}
+                {current?.busy ? t("ЖИ суретті талдап жатыр…", "ИИ анализирует снимок…") : t("Суретті ЖИ-мен талдау", "Проанализировать снимок")}
               </button>
-              {current?.result && (
-                <div className={`sat-result${current.raised ? " sat-danger" : ""}`} aria-live="polite">
-                  {current.result.error ? (
-                    <p className="bubble bubble-error">{current.result.error}</p>
-                  ) : !current.result.usable ? (
-                    <p>Снимок непригоден (облака или снег). {current.result.findingsRu}</p>
+              {r && (
+                <div className={`sat-result${current?.raised ? " sat-danger" : ""}`} aria-live="polite">
+                  {r.error ? (
+                    <p className="bubble bubble-error">{r.error}</p>
+                  ) : !r.usable ? (
+                    <p>
+                      {t("Сурет жарамсыз (бұлт не тұман).", "Снимок непригоден (облака или дымка).")} {t(r.findingsKk, r.findingsRu)}
+                    </p>
                   ) : (
                     <>
-                      <p>
-                        Лёд в русле: <strong>{current.result.iceCoverPct}%</strong> · затор:{" "}
-                        <strong>{current.result.jamSigns ? "есть признаки" : "нет"}</strong> · разлив:{" "}
-                        <strong>{current.result.floodSigns ? "есть" : "нет"}</strong> · уверенность{" "}
-                        {Math.round(current.result.confidence * 100)}%
-                      </p>
-                      <p>{current.result.findingsRu}</p>
-                      <p className="muted">{current.result.findingsKk}</p>
-                      {current.result.cached && <p className="muted">Gemini сейчас недоступен — показан сохранённый анализ этого кадра.</p>}
-                      {current.raised && (
+                      <dl className="sat-metrics">
+                        <div>
+                          <dt>{t("Арнадағы мұз", "Лёд в русле")}</dt>
+                          <dd>{r.iceCoverPct}%</dd>
+                        </div>
+                        <div>
+                          <dt>{t("Кептеліс", "Затор")}</dt>
+                          <dd>{r.jamSigns ? t("белгілері бар", "есть признаки") : t("жоқ", "нет")}</dd>
+                        </div>
+                        <div>
+                          <dt>{t("Арнадан шығу", "Разлив")}</dt>
+                          <dd>{r.floodSigns ? t("бар", "есть") : t("жоқ", "нет")}</dd>
+                        </div>
+                        <div>
+                          <dt>{t("Сенімділік", "Уверенность")}</dt>
+                          <dd>{Math.round(r.confidence * 100)}%</dd>
+                        </div>
+                      </dl>
+                      <p>{t(r.findingsKk, r.findingsRu)}</p>
+                      {r.cached && <p className="muted">{t("Gemini қолжетімсіз — осы суреттің сақталған талдауы.", "Gemini недоступен — показан сохранённый анализ этого кадра.")}</p>}
+                      {current?.raised && (
                         <p className="raised">
-                          ИИ автоматически поднял тревогу: затор «{jamSites.find((j) => j.id === site.jamSiteId)?.label}» добавлен в сценарий,
-                          штаб ДЧС уведомлён.{" "}
+                          {t(
+                            `ЖИ дабыл көтерді: «${jamLabel(site.jamSiteId)}» кептелісі сценарийге қосылды, ТЖ штабына хабар кетті.`,
+                            `ИИ поднял тревогу: затор «${jamLabel(site.jamSiteId)}» добавлен в сценарий, штаб ДЧС уведомлён.`,
+                          )}{" "}
                           <button type="button" className="linklike" onClick={goHq}>
-                            Открыть штаб →
+                            {t("Штабты ашу", "Открыть штаб")}
                           </button>
                         </p>
                       )}
@@ -164,58 +199,73 @@ export function SpaceTab({
                 </div>
               )}
             </>
-          ) : (
-            <p className="muted">Снимки для участка подгружаются…</p>
           )}
         </div>
 
         <div className="forecast">
           <div className="card cascade">
-            <h3>Каскад Шардара → Көксарай → низовья</h3>
+            <h3>{t("Толқын қашан жетеді", "Когда дойдёт волна")}</h3>
             <p className="muted">
-              Время добегания волны: открытое русло ~3 км/ч, под ледоставом (ниже км {ICE_FROM_KM}) ~2 км/ч. Подвиньте сброс — таймеры пересчитаются.
+              {t(
+                `Ашық арнада ~3 км/сағ, мұз астында (${ICE_FROM_KM} км-ден төмен) ~2 км/сағ. Су тастауын өзгертсеңіз, уақыт қайта есептеледі.`,
+                `Открытое русло ~3 км/ч, под ледоставом (ниже км ${ICE_FROM_KM}) ~2 км/ч. Измените сброс — время пересчитается.`,
+              )}
             </p>
             <ol className="cascade-list">
               {cascade.map((c) => (
-                <li key={c.name} className={c.ice ? "cascade-ice" : undefined}>
+                <li key={c.km} className={c.ice ? "cascade-ice" : undefined}>
                   <span className="cascade-name">
-                    {c.name} <small>км {c.km}</small>
+                    {t(c.kk, c.ru)} <small>{c.km} км</small>
                   </span>
                   <span className="cascade-q">{c.q} м³/с</span>
-                  <strong className="cascade-eta">{c.km === 0 ? "сейчас" : `через ${c.hours} ч (~${(c.hours / 24).toFixed(1)} сут)`}</strong>
+                  <strong className="cascade-eta">
+                    {c.km === 0 ? t("қазір", "сейчас") : t(`${c.hours} сағ (~${(c.hours / 24).toFixed(1)} тәул.)`, `${c.hours} ч (~${(c.hours / 24).toFixed(1)} сут)`)}
+                  </strong>
                 </li>
               ))}
             </ol>
           </div>
 
           <div className="card formula">
-            <h3>Интегральный индекс риска R</h3>
-            <ScenarioControls scenario={scenario} setScenario={setScenario} />
+            <h3>{t("Интегралды қауіп индексі R", "Интегральный индекс риска R")}</h3>
             <div className="inflow">
-              <span>Шардара {risk.inflow.shardara}</span>
-              <span>+ Көксарай {risk.inflow.koksarai}</span>
-              <span>+ Арыс {risk.inflow.arys}</span>
-              <span>+ климат {risk.inflow.climate}</span>
-              <strong>= {risk.inflow.total} м³/с у сёл</strong>
+              <span>
+                {t("Шардара", "Шардара")} {risk.inflow.shardara}
+              </span>
+              <span>+ {t("Көксарай", "Коксарай")} {risk.inflow.koksarai}</span>
+              <span>+ {t("Арыс", "Арыс")} {risk.inflow.arys}</span>
+              <span>+ {t("климат", "климат")} {risk.inflow.climate}</span>
+              <strong>
+                = {risk.inflow.total} м³/с {t("ауылдар тұсында", "у сёл")}
+              </strong>
             </div>
             <div className={`ice-index ice-${risk.ice.kind}`}>
               <div className="ice-bar" style={{ width: `${risk.ice.value}%` }} />
               <span>
-                Риск ледового зажора: <strong>{risk.ice.value}/100</strong> — {risk.ice.textRu}
+                {t("Мұз кептелісі қаупі", "Риск ледового зажора")}: <strong>{risk.ice.value}/100</strong>. {t(risk.ice.textKk, risk.ice.textRu)}
               </span>
             </div>
-            <p className="formula-line">R = Q(расход − русло) + Ж(затор) + Л(лёд) + Д(дамба) + Ф(фото жителей)</p>
+            <p className="formula-line">
+              {t(
+                "R = Q (су шығыны − арна) + Ж (кептеліс) + М (мұз) + Б (бөгет) + С (тұрғын суреті)",
+                "R = Q (расход − русло) + Ж (затор) + Л (лёд) + Д (дамба) + Ф (фото жителей)",
+              )}
+            </p>
             {top && top.score > 0 ? (
               <p className="formula-top">
-                Самое опасное село — <strong>{top.village.nameKk}</strong>: R = {top.parts.q} + {top.parts.jam} + {top.parts.ice} + {top.parts.dam} +{" "}
-                {top.parts.photo} = <strong>{top.score}</strong> → {levelLabel[top.level].ru}
+                {t("Ең қауіпті ауыл", "Самое опасное село")}: <strong>{lang === "kk" ? top.village.nameKk : top.village.nameRu}</strong>, R = {top.parts.q} +{" "}
+                {top.parts.jam} + {top.parts.ice} + {top.parts.dam} + {top.parts.photo} = <strong>{top.score}</strong>, {levelLabel[top.level][lang].toLowerCase()}
               </p>
             ) : (
-              <p className="formula-top">Все сёла: R ≤ 1 — угрозы нет.</p>
+              <p className="formula-top">{t("Барлық ауылда R ≤ 1 — қауіп жоқ.", "У всех сёл R ≤ 1 — угрозы нет.")}</p>
             )}
             <p className="muted">
-              Пороги: 0–1 низкий · 2 средний · 3 высокий · ≥4 критический. Правила прозрачны и проверяемы — ИИ не меняет уровень риска.
+              {t(
+                "Шектер: 0–1 төмен, 2 орташа, 3 жоғары, 4+ өте жоғары. Ережелер ашық, ЖИ қауіп деңгейін өзгертпейді.",
+                "Пороги: 0–1 низкий, 2 средний, 3 высокий, 4+ критический. Правила открыты, ИИ уровень риска не меняет.",
+              )}
             </p>
+            <ScenarioControls scenario={scenario} setScenario={setScenario} />
           </div>
         </div>
       </div>

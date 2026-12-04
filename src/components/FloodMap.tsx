@@ -5,6 +5,7 @@
 import "leaflet/dist/leaflet.css";
 import { CircleMarker, MapContainer, Polyline, TileLayer, Tooltip } from "react-leaflet";
 import { posts, villages as allVillages } from "@/data/syr";
+import { useLang } from "@/lib/i18n";
 import type { Incident } from "@/lib/incidents";
 import { levelLabel, type PostReading, type VillageRisk } from "@/lib/risk";
 
@@ -31,6 +32,7 @@ export default function FloodMap({
   onSelect: (id: string) => void;
   incidents?: Incident[];
 }) {
+  const { lang, t } = useLang();
   const sel = allVillages.find((v) => v.id === selected);
   const selRisk = villages.find((v) => v.village.id === selected);
   const sos = incidents.filter((i) => i.villageId && (i.source === "sos" || i.source === "photo" || i.source === "satellite"));
@@ -52,7 +54,7 @@ export default function FloodMap({
             pathOptions={{ color: RIVER, weight: 2, fillColor: r.overDanger ? riskColor.critical : "#ffffff", fillOpacity: 1 }}
           >
             <Tooltip>
-              Гидропост {r.name}: {r.levelCm} / {r.dangerCm} см{r.overDanger ? " — выше опасного!" : ""}
+              {t("Гидробекет", "Гидропост")} {r.name}: {r.levelCm} / {r.dangerCm} см{r.overDanger ? t(" — қауіпті деңгейден жоғары", " — выше опасного") : ""}
             </Tooltip>
           </CircleMarker>
         );
@@ -62,11 +64,11 @@ export default function FloodMap({
       {sel && selRisk && selRisk.level !== "low" && (
         <>
           <Polyline positions={[[sel.lat, sel.lon], [sel.evacLat, sel.evacLon]]} pathOptions={{ color: RIVER, weight: 3, dashArray: "6 6" }}>
-            <Tooltip sticky>Маршрут эвакуации: в обход «{sel.roadRiskRu}»</Tooltip>
+            <Tooltip sticky>{t(`Эвакуация жолы: «${sel.roadRiskKk}» арқылы емес`, `Маршрут эвакуации: в обход «${sel.roadRiskRu}»`)}</Tooltip>
           </Polyline>
           <CircleMarker center={[sel.evacLat, sel.evacLon]} radius={7} pathOptions={{ color: RIVER, weight: 2, fillColor: "#1c6fd1", fillOpacity: 1 }}>
             <Tooltip permanent direction="right">
-              Эвакопункт: {sel.evacRu}
+              {t("Эвакопункт", "Эвакопункт")}: {t(sel.evacKk, sel.evacRu)}
             </Tooltip>
           </CircleMarker>
         </>
@@ -86,7 +88,7 @@ export default function FloodMap({
           }}
         >
           <Tooltip>
-            <strong>{v.village.nameKk}</strong> — {levelLabel[v.level].kk} / {levelLabel[v.level].ru}
+            <strong>{lang === "kk" ? v.village.nameKk : v.village.nameRu}</strong>: {levelLabel[v.level][lang].toLowerCase()}
           </Tooltip>
         </CircleMarker>
       ))}
@@ -102,7 +104,7 @@ export default function FloodMap({
             pathOptions={{ color: "#ffffff", weight: 2, fillColor: i.source === "satellite" ? "#1c6fd1" : "#c92a2a", fillOpacity: 1 }}
           >
             <Tooltip permanent direction="top" className="sos-tip">
-              {i.source === "satellite" ? "ИИ·спутник" : i.source === "photo" ? "Фото" : "SOS"}
+              {i.source === "satellite" ? t("Спутник", "Спутник") : i.source === "photo" ? t("Сурет", "Фото") : "SOS"}
             </Tooltip>
           </CircleMarker>
         );

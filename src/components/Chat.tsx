@@ -2,11 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import { site } from "@/config/site";
+import { useLang } from "@/lib/i18n";
 import type { Scenario } from "@/lib/risk";
 
 type Message = { role: "user" | "assistant"; content: string; error?: boolean };
 
 export function Chat({ villageId, scenario }: { villageId?: string | null; scenario?: Scenario } = {}) {
+  const { lang, t } = useLang();
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
@@ -49,7 +51,7 @@ export function Chat({ villageId, scenario }: { villageId?: string | null; scena
         ]);
       }
     } catch {
-      setMessages([...history, { role: "assistant", content: "Нет связи с сервером. Отправь снова.", error: true }]);
+      setMessages([...history, { role: "assistant", content: t("Сервермен байланыс жоқ. Қайта жіберіңіз.", "Нет связи с сервером. Отправьте снова."), error: true }]);
     } finally {
       setBusy(false);
     }
@@ -60,9 +62,9 @@ export function Chat({ villageId, scenario }: { villageId?: string | null; scena
       <div ref={logRef} className="chat-log" aria-live="polite">
         {messages.length === 0 ? (
           <div className="chat-empty">
-            <p>Сұрақ қойыңыз — Тырна сіздің ауылыңыздың деректері бойынша жауап береді. / Спросите — Тырна ответит по данным вашего села.</p>
+            <p>{t("Тырнаға сұрақ қойыңыз — ол сіздің ауылыңыздың деректерімен жауап береді.", "Спросите Тырну — она ответит по данным вашего села.")}</p>
             <div className="chat-examples">
-              {site.examples.map((ex) => (
+              {site.examples[lang].map((ex) => (
                 <button key={ex} type="button" onClick={() => send(ex)}>
                   {ex}
                 </button>
@@ -72,7 +74,7 @@ export function Chat({ villageId, scenario }: { villageId?: string | null; scena
         ) : (
           messages.map((m, i) => (
             <div key={i} className={`bubble bubble-${m.role}${m.error ? " bubble-error" : ""}`}>
-              {m.content || <span className="typing" aria-label="ИИ печатает" />}
+              {m.content || <span className="typing" aria-label={t("ЖИ жазып жатыр", "ИИ печатает")} />}
             </div>
           ))
         )}
@@ -86,13 +88,13 @@ export function Chat({ villageId, scenario }: { villageId?: string | null; scena
         }}
       >
         <label htmlFor="q" className="sr-only">
-          Вопрос
+          {t("Сұрақ", "Вопрос")}
         </label>
         <textarea
           id="q"
           rows={1}
           value={input}
-          placeholder="Сұрақ / вопрос…"
+          placeholder={t("Сұрағыңызды жазыңыз…", "Напишите вопрос…")}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter" && !e.shiftKey) {
@@ -102,7 +104,7 @@ export function Chat({ villageId, scenario }: { villageId?: string | null; scena
           }}
         />
         <button type="submit" disabled={busy || !input.trim()}>
-          {busy ? "…" : "Сұрау"}
+          {busy ? "…" : t("Сұрау", "Спросить")}
         </button>
       </form>
     </div>
