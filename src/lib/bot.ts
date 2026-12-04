@@ -61,7 +61,8 @@ const BTN = {
   status: { kk: "📊 Жағдай", ru: "📊 Обстановка" },
   sos: { kk: "🆘 Көмек керек", ru: "🆘 Нужна помощь" },
   safe: { kk: "✅ Мен қауіпсізбін", ru: "✅ Я в безопасности" },
-  village: { kk: "📍 Ауылды ауыстыру", ru: "📍 Сменить село" },
+  village: { kk: "🏘 Ауылды ауыстыру", ru: "🏘 Сменить село" },
+  home: { kk: "📍 Менің үйім қауіпте ме?", ru: "📍 Мой дом в опасности?" },
 } as const;
 
 const is = (text: string, b: { kk: string; ru: string }) => text === b.kk || text === b.ru;
@@ -74,6 +75,7 @@ const vName = (id: string | null, lang: Lang) => {
 const mainKeyboard = (lang: Lang) => ({
   keyboard: [
     [{ text: BTN.status[lang] }, { text: BTN.sos[lang] }],
+    [{ text: BTN.home[lang], request_location: true }],
     [{ text: BTN.safe[lang] }, { text: BTN.village[lang] }],
   ],
   resize_keyboard: true,
@@ -109,8 +111,8 @@ const askVillage = (chatId: number, lang: Lang) =>
   });
 
 const HELP = {
-  kk: "Мен — Тырна, «Сыр Сақшысы» көмекшісі.\n\n• Штаб ескерту жіберсе — бірден осында келеді.\n• «📊 Жағдай» — ауылыңыздағы қауіп, эвакопункт, қай жолмен жүрмеу керек.\n• «🆘 Көмек керек» — сигнал ТЖ штабына барады.\n• Су, мұз не бөгет суретін жіберіңіз — ЖИ бағалап, штабқа береді.\n• Кез келген сұрақты жазыңыз — қазақша не орысша.\n\nӨмірге қауіп төнсе — бірден 112.\n/stop — жазылымнан шығу.",
-  ru: "Я — Тырна, помощник «Сыр Сақшысы».\n\n• Если штаб разошлёт оповещение — оно сразу придёт сюда.\n• «📊 Обстановка» — риск в вашем селе, эвакопункт, какую дорогу обходить.\n• «🆘 Нужна помощь» — сигнал уйдёт в штаб ДЧС.\n• Пришлите фото воды, льда или дамбы — ИИ оценит и передаст в штаб.\n• Задайте любой вопрос — по-казахски или по-русски.\n\nЕсли угроза жизни — сразу 112.\n/stop — отписаться.",
+  kk: "Мен — Тырна, «Сыр Сақшысы» көмекшісі.\n\n• Штаб ескерту жіберсе — бірден осында келеді.\n• «📍 Менің үйім қауіпте ме?» — геолокация жіберіңіз: қауіп деңгейі, эвакопункт пен маршрут.\n• «📊 Жағдай» — ауылыңыздағы қауіп, эвакопункт, қай жолмен жүрмеу керек.\n• «🆘 Көмек керек» — сигнал ТЖ штабына барады.\n• Су, мұз не бөгет суретін жіберіңіз — ЖИ бағалап, штабқа береді.\n• Кез келген сұрақты жазыңыз — қазақша не орысша.\n\nӨмірге қауіп төнсе — бірден 112.\n/stop — жазылымнан шығу.",
+  ru: "Я — Тырна, помощник «Сыр Сақшысы».\n\n• Если штаб разошлёт оповещение — оно сразу придёт сюда.\n• «📍 Мой дом в опасности?» — отправьте геолокацию: уровень риска, эвакопункт и маршрут.\n• «📊 Обстановка» — риск в вашем селе, эвакопункт, какую дорогу обходить.\n• «🆘 Нужна помощь» — сигнал уйдёт в штаб ДЧС.\n• Пришлите фото воды, льда или дамбы — ИИ оценит и передаст в штаб.\n• Задайте любой вопрос — по-казахски или по-русски.\n\nЕсли угроза жизни — сразу 112.\n/stop — отписаться.",
 };
 
 // --- Обработка обновлений ----------------------------------------------------
@@ -121,6 +123,7 @@ type TgMessage = {
   from?: TgUser;
   text?: string;
   photo?: { file_id: string; width: number; height: number }[];
+  location?: { latitude: number; longitude: number };
 };
 type TgCallback = { id: string; data?: string; from: TgUser; message?: { chat: { id: number } } };
 export type TgUpdate = { message?: TgMessage; callback_query?: TgCallback };
@@ -169,6 +172,8 @@ export async function handleUpdate(u: TgUpdate) {
   }
   if (text === "/village" || is(text, BTN.village)) return askVillage(chatId, lang);
 
+  if (m.location) return handleLocation(chatId, m.location, lang);
+
   // Дальше всё про конкретное село.
   if (!villageId) return askVillage(chatId, lang);
   const v = villages.find((x) => x.id === villageId)!;
@@ -204,6 +209,53 @@ export async function handleUpdate(u: TgUpdate) {
   const { scenario } = await getState();
   const { text: answer } = await askTyrna([{ role: "user", content: text.slice(0, 1000) }], villageRisk(villageId, scenario), "\nПиши простым текстом, без Markdown.");
   return sendMessage(chatId, answer);
+}
+
+// --- «Менің үйім қауіпте ме?»: геолокация → ближайшее село → риск, эвакопункт, маршрут ---
+
+const km = (a: { lat: number; lon: number }, b: { lat: number; lon: number }) => {
+  const r = Math.PI / 180;
+  const h = Math.sin(((b.lat - a.lat) * r) / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(((b.lon - a.lon) * r) / 2) ** 2;
+  return 6371 * 2 * Math.asin(Math.sqrt(h));
+};
+
+async function handleLocation(chatId: number, loc: { latitude: number; longitude: number }, lang: Lang) {
+  const me = { lat: loc.latitude, lon: loc.longitude };
+  const [nearest] = villages.map((v) => ({ v, d: km(me, v) })).sort((a, b) => a.d - b.d);
+  const v = nearest.v;
+  // Дальше 40 км от сёл системы — честно говорим, что дом вне зоны мониторинга.
+  if (nearest.d > 40) {
+    return sendMessage(
+      chatId,
+      L(
+        lang,
+        `Сіз бақылаудағы ауылдардан алыссыз (ең жақыны — ${v.nameKk}, ~${Math.round(nearest.d)} км). Жүйе Сырдария бойындағы ${villages.length} ауылды бақылайды. Ауылды қолмен таңдауға болады.`,
+        `Вы далеко от сёл под мониторингом (ближайшее — ${v.nameRu}, ~${Math.round(nearest.d)} км). Система следит за ${villages.length} сёлами вдоль Сырдарьи. Село можно выбрать вручную.`,
+      ),
+      { reply_markup: villageKeyboard(lang) },
+    );
+  }
+  await saveSub(chatId, { village_id: v.id, lang });
+  const evac = { lat: v.evacLat, lon: v.evacLon };
+  const route = `https://www.google.com/maps/dir/?api=1&origin=${me.lat},${me.lon}&destination=${evac.lat},${evac.lon}&travelmode=driving`;
+  const head = L(
+    lang,
+    `🏠 Сіздің үйіңіз ${v.nameKk} ауылына жақын (~${nearest.d.toFixed(1)} км). Осы ауылдың ескертулеріне жазылдыңыз ✅`,
+    `🏠 Ваш дом рядом с селом ${v.nameRu} (~${nearest.d.toFixed(1)} км). Вы подписаны на оповещения этого села ✅`,
+  );
+  await sendMessage(chatId, `${head}\n\n${await statusText(v.id, lang)}`, { reply_markup: mainKeyboard(lang) });
+  // Эвакопункт — точкой на карте прямо в Telegram, и маршрут до него в обход опасной дороги.
+  await tg("sendVenue", {
+    chat_id: chatId,
+    latitude: evac.lat,
+    longitude: evac.lon,
+    title: L(lang, `Эвакопункт: ${v.evacKk}`, `Эвакопункт: ${v.evacRu}`),
+    address: `${v.nameRu}, ~${km(me, evac).toFixed(1)} км`,
+  });
+  return sendMessage(
+    chatId,
+    L(lang, `🧭 Эвакопунктқа маршрут: ${route}\n⚠️ ${v.roadRiskKk} арқылы жүрмеңіз — суды шайып кетуі мүмкін.`, `🧭 Маршрут до эвакопункта: ${route}\n⚠️ Не ездите через «${v.roadRiskRu}» — её может размыть.`),
+  );
 }
 
 async function handlePhoto(chatId: number, photo: NonNullable<TgMessage["photo"]>, villageId: string, lang: Lang) {
