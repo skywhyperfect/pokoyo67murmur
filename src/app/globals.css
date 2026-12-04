@@ -270,7 +270,12 @@ select {
 .sat-frame img { display: block; width: 100%; aspect-ratio: 8 / 5; object-fit: cover; border-radius: var(--radius-sm); background: var(--river-soft); }
 .sat-frame figcaption { font-size: 12.5px; color: var(--ink-2); margin-top: 6px; }
 .sat-strip { display: flex; flex-wrap: wrap; gap: 6px; }
-.sat-strip button { font-size: 13px; padding: 5px 12px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface); cursor: pointer; font-variant-numeric: tabular-nums; }
+.sat-strip button { font-size: 13px; padding: 5px 12px; border: 1px solid var(--line-strong); border-radius: 14px; text-align: left; background: var(--surface); cursor: pointer; font-variant-numeric: tabular-nums; }
+.sat-strip button small { display: block; font-size: 11px; color: var(--ink-2); }
+.sat-strip button[aria-pressed="true"] small { color: #d6e4e6; }
+.sat-rel { color: var(--error-ink); }
+.sat-event { font-size: 13.5px; padding: 10px 12px; border-left: 3px solid var(--risk-crit); background: var(--salt); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
+.sat-event a { color: var(--river); }
 .sat-strip button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
 .sat-result { display: grid; gap: 10px; padding: 14px 16px; border-radius: var(--radius-sm); background: var(--salt); }
 .sat-danger { background: var(--error-bg); }

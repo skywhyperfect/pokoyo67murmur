@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { SatAnalysis } from "@/app/api/satellite/route";
-import { satSites as allSites, snapshotUrl } from "@/data/satellite";
+import { daysFromEvent, satSites as allSites, snapshotUrl } from "@/data/satellite";
 import { jamSites } from "@/data/syr";
 import { useLang } from "@/lib/i18n";
 import { newIncident, type Incident } from "@/lib/incidents";
@@ -118,6 +118,14 @@ export function SpaceTab({
     q: c.km === 0 ? scenario.dischargeM3s : risk.inflow.total,
   }));
   const r = current?.result;
+  // «за 16 дней до прорыва» / «через 9 дней после» — честная привязка кадра к реальному событию.
+  const relLabel = (date: string) => {
+    const d = daysFromEvent(site, date);
+    if (d === null) return "";
+    if (d < 0) return t(`бұзылудан ${-d} күн бұрын`, `за ${-d} дн. до прорыва`);
+    if (d > 0) return t(`бұзылудан ${d} күн кейін`, `через ${d} дн. после прорыва`);
+    return t("бұзылу күні", "день прорыва");
+  };
 
   return (
     <section className="panel" aria-labelledby="space-title">
@@ -154,7 +162,7 @@ export function SpaceTab({
               >
                 {satSites.map((s) => (
                   <option key={s.id} value={s.id}>
-                    {s.nameKk}
+                    {lang === "kk" ? s.nameKk : s.nameRu}
                   </option>
                 ))}
               </select>
@@ -201,9 +209,8 @@ export function SpaceTab({
                       )}
                     />
                     <figcaption>
-                      {frame.date},{" "}
-                      {frame.layer === "S30" ? "Sentinel-2" : "Landsat"}, 30{" "}
-                      {t("м", "м")}
+                      {frame.date}, {frame.layer === "S30" ? "Sentinel-2" : "Landsat"}, 30 м
+                      {relLabel(frame.date) && <strong className="sat-rel"> · {relLabel(frame.date)}</strong>}
                     </figcaption>
                   </figure>
                 </div>
@@ -220,9 +227,18 @@ export function SpaceTab({
                       onClick={() => setFrameIdx(i)}
                     >
                       {f.date}
+                      {relLabel(f.date) && <small>{relLabel(f.date)}</small>}
                     </button>
                   ))}
                 </div>
+                {site.event && (
+                  <p className="sat-event">
+                    {t(site.event.kk, site.event.ru)}{" "}
+                    <a href={site.event.sourceUrl} target="_blank" rel="noreferrer">
+                      {t("Дереккөз", "Источник")}: {site.event.sourceName}
+                    </a>
+                  </p>
+                )}
                 <button
                   type="button"
                   className="cta"
@@ -272,11 +288,21 @@ export function SpaceTab({
                             </dd>
                           </div>
                           <div>
-                            <dt>{t("Сенімділік", "Уверенность")}</dt>
-                            <dd>{Math.round(r.confidence * 100)}%</dd>
+                            <dt>{t("ЖИ келісімі", "Согласие ИИ")}</dt>
+                            <dd>
+                              {r.votes ?? "1/1"}, {Math.round(r.confidence * 100)}%
+                            </dd>
                           </div>
                         </dl>
                         <p>{t(r.findingsKk, r.findingsRu)}</p>
+                        {!current?.raised && (daysFromEvent(site, frame.date) ?? 0) > 0 && (
+                          <p className="muted">
+                            {t(
+                              "Бұзылудан кейін су егістікте қатып, қар астында қалды: оптикалық суретте оны қардан ажырату қиын. Келесі қадам — бұлт пен қар арқылы көретін Sentinel-1 радары.",
+                              "После прорыва вода замёрзла на полях и ушла под снег: на оптическом снимке её трудно отличить от снега. Следующий шаг — радар Sentinel-1, который видит сквозь облака и снег.",
+                            )}
+                          </p>
+                        )}
                         {r.cached && (
                           <p className="muted">
                             {t(

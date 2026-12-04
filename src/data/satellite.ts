@@ -13,7 +13,16 @@ export type SatSite = {
   frames: { date: string; layer: "S30" | "L30"; note?: string }[];
   /** Летний эталон (межень): с ним ИИ сравнивает кадр — ищет расширение воды/льда за пределы русла. */
   baseline: { date: string; layer: "S30" | "L30" };
+  /** Реальное событие на участке — кадры подписываются «за N дней до / через N дней после». */
+  event?: { date: string; kk: string; ru: string; sourceName: string; sourceUrl: string };
 };
+
+/** Сколько дней от события до кадра (отрицательное — до события). null, если кадр из другого сезона. */
+export function daysFromEvent(site: SatSite, date: string) {
+  if (!site.event) return null;
+  const d = Math.round((Date.parse(date) - Date.parse(site.event.date)) / 86_400_000);
+  return Math.abs(d) <= 60 ? d : null;
+}
 
 export const satSites: SatSite[] = [
   {
@@ -23,11 +32,19 @@ export const satSites: SatSite[] = [
     jamSiteId: "kalzhan",
     bbox: [44.83, 65.18, 44.97, 65.43],
     frames: [
-      { date: "2018-01-13", layer: "S30", note: "январь 2018: лёд вышел из русла" },
+      { date: "2018-01-13", layer: "S30" },
       { date: "2018-01-23", layer: "S30" },
-      { date: "2024-01-15", layer: "S30", note: "спокойная зима" },
+      { date: "2018-02-07", layer: "S30" },
+      { date: "2024-01-15", layer: "S30", note: "спокойная зима для сравнения" },
     ],
     baseline: { date: "2025-07-13", layer: "S30" },
+    event: {
+      date: "2018-01-29",
+      kk: "29.01.2018: Сырдария Қалжан ахун ауылы маңында бөгетті бұзды (кептеліс пен шуга), 2000 га-дан астам жер су астында қалды, ТЖ режимі енгізілді.",
+      ru: "29.01.2018: Сырдарья прорвала дамбу у аула Калжан ахуна (заторы и шуга), затоплено более 2000 га, введён режим ЧС.",
+      sourceName: "Караван",
+      sourceUrl: "https://www.caravan.kz/news/reka-syrdarya-probila-dambu-i-zatopila-tysyachi-gektarov-selkhozugodijj-na-yuge-strany-416169/",
+    },
   },
   {
     id: "zhosaly",

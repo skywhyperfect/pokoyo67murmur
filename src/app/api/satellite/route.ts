@@ -15,6 +15,8 @@ export type SatAnalysis = {
   confidence: number;
   findingsRu: string;
   findingsKk: string;
+  /** Сколько из независимых прогонов ИИ согласны с итогом, например «3/3». */
+  votes?: string;
   cached?: boolean;
   error?: string;
 };
@@ -65,7 +67,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const res = await withFallback((model) =>
+    const ask = () => withFallback((model) =>
       ai.models.generateContent({
         model,
         contents: [
@@ -89,7 +91,27 @@ export async function POST(request: Request) {
         config: { responseMimeType: "application/json", responseSchema: schema, temperature: 0.2 },
       }),
     );
-    return Response.json(JSON.parse(res.text ?? "{}") as SatAnalysis);
+    // Три независимых прогона параллельно, итог — большинством голосов:
+    // один ответ модели может «моргнуть», голосование делает детектор устойчивым.
+    const runs = (await Promise.allSettled([ask(), ask(), ask()]))
+      .filter((r): r is PromiseFulfilledResult<Awaited<ReturnType<typeof ask>>> => r.status === "fulfilled")
+      .map((r) => JSON.parse(r.value.text ?? "{}") as SatAnalysis)
+      .filter((a) => typeof a.usable === "boolean");
+    if (runs.length === 0) throw new Error("no successful runs");
+    const alarm = (a: SatAnalysis) => a.usable && (a.jamSigns || a.floodSigns);
+    const yes = runs.filter(alarm);
+    const majorityAlarm = yes.length * 2 > runs.length;
+    const agree = majorityAlarm ? yes : runs.filter((a) => !alarm(a));
+    const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
+    const pick = agree[0];
+    return Response.json({
+      ...pick,
+      jamSigns: majorityAlarm && agree.filter((a) => a.jamSigns).length * 2 >= agree.length,
+      floodSigns: majorityAlarm && agree.filter((a) => a.floodSigns).length * 2 >= agree.length,
+      iceCoverPct: median(agree.map((a) => a.iceCoverPct)),
+      confidence: median(agree.map((a) => a.confidence)),
+      votes: `${agree.length}/${runs.length}`,
+    } satisfies SatAnalysis);
   } catch (err) {
     console.error(err);
     // Gemini недоступен — отдаём сохранённый анализ этого же кадра (помечен cached).
