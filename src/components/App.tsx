@@ -13,7 +13,6 @@ import { About } from "./About";
 import { CitizenTab } from "./CitizenTab";
 import { HqTab } from "./HqTab";
 import { SpaceTab } from "./SpaceTab";
-import { Tyrna } from "./Tyrna";
 
 export type AlertsState = (AlertsResponse & { forKey: string }) | null;
 
@@ -204,7 +203,8 @@ export function App() {
     <div className="shell">
       <header className="bar">
         <button type="button" className="brand" onClick={() => setTab("about")} aria-label={t("Жоба туралы", "О проекте")}>
-          <Tyrna size={34} />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="brand-logo" src="/logo.png" width={40} height={40} alt="Pokoyo AI" />
           <span>
             {site.product}
             <small>{t("Сырдария тасқынынан ерте ескерту", "Раннее оповещение о паводках на Сырдарье")}</small>
