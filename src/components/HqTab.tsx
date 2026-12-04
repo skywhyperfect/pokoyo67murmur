@@ -1,12 +1,13 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { AlertsResponse } from "@/app/api/alerts/route";
 import { objectLabel, objectLabelKk } from "@/data/syr";
 import { useLang } from "@/lib/i18n";
 import { sourceLabel, type Incident } from "@/lib/incidents";
 import { computeRisk, levelLabel, scenarioKey, zoneOf, type Scenario } from "@/lib/risk";
+import { replay2018 } from "@/lib/replay";
 import type { AlertsState } from "./App";
 import { ScenarioControls, WhatIf } from "./Controls";
 import { PhoneAlert } from "./PhoneAlert";
@@ -49,6 +50,24 @@ export function HqTab({
 }) {
   const { lang, t } = useLang();
   const [busy, setBusy] = useState(false);
+  // Проигрывание сценария по шагам: step = индекс текущего шага, null — не играет.
+  const [step, setStep] = useState<number | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (timer.current) clearTimeout(timer.current);
+  }, []);
+  function play(i = 0) {
+    if (timer.current) clearTimeout(timer.current);
+    setStep(i);
+    setAlerts(null);
+    setScenario(replay2018[i].scenario);
+    if (i === 4) setSelected("kalzhan");
+    if (i < replay2018.length - 1) timer.current = setTimeout(() => play(i + 1), 2600);
+  }
+  function stop() {
+    if (timer.current) clearTimeout(timer.current);
+    setStep(null);
+  }
   const key = scenarioKey(scenario);
   const stale = alerts !== null && alerts.forKey !== key;
 
@@ -116,11 +135,36 @@ export function HqTab({
               <li><i className="lg-post" />{t("гидробекет", "гидропост")}</li>
             </ul>
             <span className="demo-badge map-demo">{t("демо-деректер", "демо-данные")}</span>
+            {step !== null && (
+              <div className="replay-caption" role="status">
+                <div className="replay-steps" aria-hidden="true">
+                  {replay2018.map((_, i) => (
+                    <i key={i} className={i <= step ? "on" : undefined} />
+                  ))}
+                </div>
+                <p>
+                  <strong>
+                    {t("Қадам", "Шаг")} {step + 1}/{replay2018.length}.
+                  </strong>{" "}
+                  {t(replay2018[step].kk, replay2018[step].ru)}
+                </p>
+                <button type="button" className="vc-close" onClick={stop} aria-label={t("Жабу", "Закрыть")}>
+                  ×
+                </button>
+              </div>
+            )}
           </div>
         </div>
 
         <aside className="hq-side" aria-label={t("Жедел панель", "Оперативная панель")}>
           <div className="side-block side-cta">
+            <button type="button" className="replay-btn" onClick={() => play(0)} disabled={step !== null && step < replay2018.length - 1}>
+              <span aria-hidden="true">▶</span>
+              <span>
+                {step !== null && step < replay2018.length - 1 ? t("Сценарий жүріп жатыр…", "Сценарий идёт…") : t("Сценарий: 2018 қаңтар", "Сценарий: январь 2018")}
+                <small>{t("2018 жылғы бұзылу негізінде, параметрлер шартты", "по мотивам прорыва 2018 г., параметры условные")}</small>
+              </span>
+            </button>
             <button type="button" className="cta cta-big" onClick={generate} disabled={busy || atRisk.length === 0}>
               {busy ? t("ЖИ ескерту жазып жатыр…", "ИИ пишет оповещения…") : t("Ескерту жасау", "Сформировать оповещения")}
             </button>

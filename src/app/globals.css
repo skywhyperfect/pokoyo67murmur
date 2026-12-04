@@ -237,6 +237,24 @@ select {
 .cta-big { width: 100%; padding: 14px 18px; font-size: 16px; background: #2b8a96; }
 .cta-big:hover:not(:disabled) { background: #33a0ad; }
 .live-tag { font-family: var(--font-body); font-size: 11.5px; font-weight: 600; color: #1f7a3d; background: #dcf3e3; padding: 2px 8px; border-radius: 999px; }
+.replay-btn {
+  display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; cursor: pointer;
+  padding: 10px 12px; border-radius: 12px; border: 1px solid rgb(255 255 255 / 0.18); background: rgb(255 255 255 / 0.06); color: var(--on-night);
+  font-family: var(--font-display); font-weight: 600; font-size: 15px;
+}
+.replay-btn > span:first-child { display: grid; place-items: center; width: 34px; height: 34px; flex: none; border-radius: 50%; background: var(--saffron); color: var(--night); font-size: 13px; }
+.replay-btn small { display: block; font-family: var(--font-body); font-weight: 400; font-size: 12px; color: var(--on-night-2); }
+.replay-btn:hover:not(:disabled) { background: rgb(255 255 255 / 0.12); }
+.replay-btn:disabled { cursor: progress; opacity: .8; }
+.replay-caption {
+  position: absolute; top: 12px; left: 64px; right: 140px; z-index: 600; display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; align-items: start;
+  padding: 10px 14px; border-radius: 12px; background: var(--night); color: var(--on-night); box-shadow: 0 8px 24px rgb(15 44 53 / 0.3);
+}
+.replay-caption p { font-size: 14.5px; line-height: 1.4; }
+.replay-caption .vc-close { color: var(--on-night-2); grid-row: 1 / 3; grid-column: 2; }
+.replay-steps { display: flex; gap: 4px; }
+.replay-steps i { flex: 1; height: 3px; border-radius: 2px; background: rgb(255 255 255 / 0.2); transition: background 300ms; }
+.replay-steps i.on { background: var(--saffron); }
 .vc-head { display: flex; justify-content: space-between; align-items: start; gap: 8px; }
 .vc-close { border: 0; background: none; font-size: 22px; line-height: 1; cursor: pointer; color: var(--ink-2); padding: 0 4px; }
 .village-card { border-left: 6px solid var(--line-strong); }
@@ -495,6 +513,7 @@ select {
   .map-kpis { position: static; margin-top: 8px; flex-wrap: wrap; box-shadow: none; }
   .map-kpis div { flex: 1 1 40%; }
   .map-legend { display: none; }
+  .replay-caption { left: 8px; right: 8px; top: auto; bottom: 8px; }
   .about-hero { grid-template-columns: 1fr; }
   .citizen { gap: 16px; }
   .citizen-intro .qr, .citizen-intro .muted { display: none; }
