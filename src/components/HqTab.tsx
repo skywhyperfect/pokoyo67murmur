@@ -14,6 +14,7 @@ import { LevelChart } from "./LevelChart";
 import { PhoneAlert } from "./PhoneAlert";
 import { QrJoin } from "./QrJoin";
 import { TelegramSend } from "./TelegramSend";
+import { Dispatcher } from "./Dispatcher";
 
 const FloodMap = dynamic(() => import("./FloodMap"), {
   ssr: false,
@@ -304,6 +305,8 @@ export function HqTab({
           )}
         </div>
       )}
+
+      <Dispatcher scenario={scenario} />
 
       <div className="hq-detail">
         <div className="card">
