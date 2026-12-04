@@ -10,6 +10,7 @@ import { computeRisk, levelLabel, scenarioKey, zoneOf, type Scenario } from "@/l
 import type { AlertsState } from "./App";
 import { ScenarioControls, WhatIf } from "./Controls";
 import { PhoneAlert } from "./PhoneAlert";
+import { QrJoin } from "./QrJoin";
 
 const FloodMap = dynamic(() => import("./FloodMap"), {
   ssr: false,
@@ -186,6 +187,10 @@ export function HqTab({
                 ))}
               </ul>
             )}
+          </div>
+
+          <div className="side-block side-qr">
+            <QrJoin villageId={selected ?? "zhosaly"} compact />
           </div>
 
           <div className="side-block">

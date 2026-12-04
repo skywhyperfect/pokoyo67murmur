@@ -9,6 +9,7 @@ import { computeRisk, levelLabel, zoneOf, type Scenario } from "@/lib/risk";
 import type { AlertsState } from "./App";
 import { Chat } from "./Chat";
 import { formatPeak } from "./HqTab";
+import { QrJoin } from "./QrJoin";
 import { Tyrna } from "./Tyrna";
 
 /** Сжимаем фото в браузере до ~1280px JPEG, чтобы уложиться в лимит запроса. */
@@ -114,11 +115,17 @@ export function CitizenTab({
   }
 
   return (
-    <section className="panel" aria-labelledby="cit-title">
-      <div className="panel-head">
-        <h2 id="cit-title">{t("Тұрғынға", "Жителю")}</h2>
+    <section className="citizen" aria-labelledby="cit-title">
+      <div className="citizen-intro">
+        <h2 id="cit-title">{t("Тұрғын өз телефонында не көреді", "Что житель видит на своём телефоне")}</h2>
+        <p className="muted">
+          {t(
+            "Өз ауылының аймағы, су шыңы, эвакопункт, малды қайда айдау және қай жолмен жүрмеу. SOS бір басумен штабқа жетеді, Тырна қазақша және орысша жауап береді.",
+            "Зона своего села, когда пик воды, куда эвакопункт, куда гнать скот и какой дорогой не ехать. SOS одним нажатием уходит в штаб, Тырна отвечает на казахском и русском.",
+          )}
+        </p>
         <label className="village-pick">
-          <span>{t("Менің ауылым", "Моё село")}</span>
+          <span>{t("Ауыл", "Село")}</span>
           <select value={villageId} onChange={(e) => setSelected(e.target.value)}>
             {villages.map((x) => (
               <option key={x.id} value={x.id}>
@@ -127,17 +134,19 @@ export function CitizenTab({
             ))}
           </select>
         </label>
+        <QrJoin villageId={villageId} />
       </div>
 
-      <div className="citizen">
-        <div className={`card zone-card zone-${zone.id}`}>
-          <div className="zone-top">
-            <Tyrna size={64} />
-            <div>
-              <p className="zone-village">{vName}</p>
-              <p className="zone-title">{zone[lang]}</p>
-            </div>
+      <div className="phone-frame">
+        <div className="phone-screen">
+        <div className={`app-zone zone-${zone.id}`}>
+          <Tyrna size={48} />
+          <div>
+            <p className="zone-village">{vName}</p>
+            <p className="zone-title">{zone[lang]}</p>
           </div>
+        </div>
+        <div className="phone-body">
           <dl className="facts">
             <dt>{t("Қауіп деңгейі", "Уровень риска")}</dt>
             <dd>{levelLabel[r.level][lang]}</dd>
@@ -200,9 +209,10 @@ export function CitizenTab({
               </div>
             </div>
           )}
-        </div>
 
         <Chat key={villageId} villageId={villageId} scenario={scenario} />
+        </div>
+        </div>
       </div>
     </section>
   );
