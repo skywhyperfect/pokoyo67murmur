@@ -6,10 +6,11 @@ import type { AlertsResponse } from "@/app/api/alerts/route";
 import { objectLabel, objectLabelKk } from "@/data/syr";
 import { useLang } from "@/lib/i18n";
 import { sourceLabel, type Incident } from "@/lib/incidents";
-import { computeRisk, levelLabel, scenarioKey, zoneOf, type Scenario } from "@/lib/risk";
+import { computeRisk, hoursToDanger, levelLabel, scenarioKey, zoneOf, type Scenario } from "@/lib/risk";
 import { replay2018 } from "@/lib/replay";
 import type { AlertsState } from "./App";
 import { ScenarioControls, WhatIf } from "./Controls";
+import { LevelChart } from "./LevelChart";
 import { PhoneAlert } from "./PhoneAlert";
 import { QrJoin } from "./QrJoin";
 
@@ -19,6 +20,8 @@ const FloodMap = dynamic(() => import("./FloodMap"), {
 });
 
 const order = { critical: 0, high: 1, medium: 2, low: 3 } as const;
+/** Горизонт графиков уровня: волна от Шардары до Казалинска подо льдом идёт ~16 суток, плюс подъём. */
+const HORIZON_H = 21 * 24;
 
 export function formatPeak(h: number | null, t: (kk: string, ru: string) => string) {
   if (h === null) return "—";
@@ -333,6 +336,7 @@ export function HqTab({
                 <tr>
                   <th scope="col">{t("Бекет", "Пост")}</th>
                   <th scope="col">{t("Деңгей / қауіпті, см", "Уровень / опасный, см")}</th>
+                  <th scope="col">{t("21 тәулікке болжам", "Прогноз на 21 сут")}</th>
                   <th scope="col">{t("Жылдамдық, м/с", "Скорость, м/с")}</th>
                   <th scope="col">{t("Су, °C", "Вода, °C")}</th>
                 </tr>
@@ -353,6 +357,17 @@ export function HqTab({
                         </small>
                       )}
                     </td>
+                    <td className="lc-cell">
+                      <LevelChart p={p} horizonH={HORIZON_H} label={t(`${p.name}: деңгей болжамы`, `${p.name}: прогноз уровня`)} />
+                      {(() => {
+                        const h = hoursToDanger(p, HORIZON_H);
+                        return (
+                          <small className={h === null ? "lc-ok" : "lc-warn"}>
+                            {h === null ? t("қауіпті деңгейге жетпейді", "до опасного не дойдёт") : h === 0 ? t("қазір қауіпті деңгейде", "уже на опасном уровне") : t(`қауіпті деңгей ${formatPeak(h, t)}`, `опасный уровень ${formatPeak(h, t)}`)}
+                          </small>
+                        );
+                      })()}
+                    </td>
                     <td>{p.velocityMs}</td>
                     <td>{p.waterTempC}</td>
                   </tr>
@@ -361,8 +376,8 @@ export function HqTab({
             </table>
             <small className="muted">
               {t(
-                "* шартты шек; Қазалы 743 см — нақты қауіпті деңгей. (IoT) — орнатуды ұсынатын виртуал датчиктер. ▲▼ — су тастауы бойынша есептен ауытқу.",
-                "* условный порог; Казалинск 743 см — реальный опасный уровень. (IoT) — виртуальные датчики, которые предлагаем установить. ▲▼ — отклонение от расчёта по сбросу.",
+                "* шартты шек; Қазалы 743 см — нақты қауіпті деңгей. (IoT) — орнатуды ұсынатын виртуал датчиктер. ▲▼ — су тастауы бойынша есептен ауытқу. Болжам: кептеліс ~12 сағатта әсер етеді, Шардара толқыны өз уақытында жетеді (демо-модель); қызыл сызық — қауіпті деңгей.",
+                "* условный порог; Казалинск 743 см — реальный опасный уровень. (IoT) — виртуальные датчики, которые предлагаем установить. ▲▼ — отклонение от расчёта по сбросу. Прогноз: затор действует за ~12 ч, волна от Шардары приходит в своё время (демо-модель); красная линия — опасный уровень.",
               )}
             </small>
           </div>

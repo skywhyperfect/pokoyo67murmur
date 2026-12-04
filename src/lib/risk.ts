@@ -88,7 +88,27 @@ export type PostReading = {
   overDanger: boolean;
   velocityMs: number;
   waterTempC: number;
+  /** Уровень при обычном сбросе 1000 м³/с — «сейчас», до прихода волны. */
+  baseCm: number;
+  /** Вклад затора (подпор выше, провал ниже) — действует сразу. */
+  jamCm: number;
+  /** Через сколько часов к посту дойдёт волна от Шардары. */
+  waveHours: number;
 };
+
+/** Прогноз уровня на посту по часам: затор действует за ~12 ч, волна сброса приходит к waveHours. Демо-модель. */
+export function levelAt(p: PostReading, h: number) {
+  const jamPart = p.jamCm * Math.min(1, h / 12);
+  const width = 6 + p.waveHours * 0.08;
+  const wavePart = (p.expectedCm - p.baseCm) / (1 + Math.exp(-(h - p.waveHours) / width));
+  return p.baseCm + jamPart + wavePart;
+}
+
+/** Через сколько часов уровень впервые достигнет опасного (null — не достигнет за горизонт). */
+export function hoursToDanger(p: PostReading, horizonH: number) {
+  for (let h = 0; h <= horizonH; h += 2) if (levelAt(p, h) >= p.dangerCm) return h;
+  return null;
+}
 
 export type Anomaly = { fromPost: string | null; toPost: string | null; textRu: string; textKk: string };
 
@@ -254,6 +274,9 @@ export function computeRisk(s: Scenario) {
       overDanger: levelCm >= p.dangerCm,
       velocityMs,
       waterTempC,
+      baseCm: p.baseCm,
+      jamCm,
+      waveHours: waveHoursTo(p.riverKm, s),
     };
   });
 

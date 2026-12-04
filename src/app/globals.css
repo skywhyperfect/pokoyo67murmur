@@ -318,6 +318,19 @@ select {
 .posts-table small, .cascade-name small { color: var(--ink-2); font-weight: 400; white-space: nowrap; }
 .posts-table tr.post-danger th, .posts-table tr.post-danger td { background: var(--risk-crit); color: #fff; }
 .posts-table tr.post-danger small { color: #fff; }
+.lc-cell { display: flex; flex-direction: column; gap: 2px; min-width: 176px; }
+.level-chart { display: block; overflow: visible; }
+.lc-area { fill: var(--river-soft); }
+.lc-line { fill: none; stroke: var(--river); stroke-width: 2; stroke-linejoin: round; }
+.lc-danger { stroke: var(--risk-crit); stroke-width: 1.2; stroke-dasharray: 4 3; }
+.lc-now { fill: var(--river); }
+.level-over .lc-area { fill: #f8d6d0; }
+.level-over .lc-line { stroke: var(--risk-crit); }
+.lc-ok { color: var(--ink-2); font-size: 12px; }
+.lc-warn { color: var(--risk-crit) !important; font-weight: 600; font-size: 12px; }
+.posts-table tr.post-danger .level-chart .lc-area { fill: rgb(255 255 255 / 0.25); }
+.posts-table tr.post-danger .level-chart .lc-line { stroke: #fff; }
+.posts-table tr.post-danger .lc-warn { color: #fff !important; }
 .dev-up { color: var(--risk-crit); font-weight: 700; }
 .dev-down { color: var(--river); font-weight: 700; }
 
