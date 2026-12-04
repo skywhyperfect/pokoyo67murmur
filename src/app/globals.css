@@ -12,6 +12,12 @@
   --error-bg: #fbe3cf;  /* фон ошибки */
   --error-ink: #7a2e00; /* текст ошибки */
 
+  /* Уровни риска (держать в синхроне с riskColor в FloodMap.tsx) */
+  --risk-low: #3f9d5a;
+  --risk-med: #f2b705;
+  --risk-high: #e8590c;
+  --risk-crit: #c92a2a;
+
   --radius-lg: 28px;
   --radius-sm: 14px;
   --gutter: clamp(20px, 4vw, 56px);
@@ -137,7 +143,55 @@ h1, h2, h3 { font-family: var(--font-display), sans-serif; margin: 0; }
 .stack li { border: 2px solid var(--river); border-radius: 999px; padding: 4px 14px; font-size: 14px; }
 .credit { margin: 0; color: var(--saxaul); font-size: 14px; }
 
+/* Компактный первый экран */
+.hero-compact { display: block; min-height: 0; padding-bottom: 24px; }
+.hero-compact h1 { max-width: 22ch; font-size: clamp(32px, 4.4vw, 64px); }
+
+/* Штаб ДЧС */
+.hq { padding: 24px var(--gutter) 64px; }
+.hq-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+.hq-head h2 { font-size: clamp(24px, 2.6vw, 36px); }
+.demo-badge { font-size: 13px; color: var(--saxaul); border: 2px dashed var(--saxaul); border-radius: 999px; padding: 4px 12px; }
+
+.hq-controls { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1.6fr); gap: 24px; align-items: start;
+  background: var(--paper); border: 3px solid var(--river); border-radius: var(--radius-lg); padding: 20px 24px; }
+.control { display: flex; flex-direction: column; gap: 8px; font-size: 15px; }
+.control small { color: var(--saxaul); font-size: 13px; }
+.control input[type="range"] { width: 100%; accent-color: var(--risk-high); }
+.control select { font: inherit; padding: 8px 12px; border: 2px solid var(--river); border-radius: var(--radius-sm); background: var(--paper); color: var(--river); }
+
+.posts { display: grid; gap: 8px; }
+.post { display: flex; justify-content: space-between; gap: 12px; padding: 8px 12px; border-radius: var(--radius-sm); background: var(--sky); font-size: 14px; }
+.post-danger { background: var(--risk-crit); color: var(--paper); }
+
+.hq-summary { margin: 20px 0; font-size: 18px; }
+
+.hq-body { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+.flood-map { height: min(560px, 70svh); border: 3px solid var(--river); border-radius: var(--radius-lg); overflow: hidden; z-index: 0; }
+.flood-map-loading { display: grid; place-items: center; background: var(--sky); color: var(--saxaul); }
+
+.village-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-height: min(560px, 70svh); overflow-y: auto; }
+.village { width: 100%; text-align: left; font: inherit; color: var(--river); cursor: pointer;
+  display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; padding: 12px 16px;
+  background: var(--paper); border: 2px solid var(--river); border-left-width: 10px; border-radius: var(--radius-sm); }
+.village-low { border-left-color: var(--risk-low); }
+.village-medium { border-left-color: var(--risk-med); }
+.village-high { border-left-color: var(--risk-high); }
+.village-critical { border-left-color: var(--risk-crit); }
+.village-selected { outline: 3px solid var(--saffron); outline-offset: 2px; }
+.village-name { font-weight: 600; }
+.village-name small { font-weight: 400; color: var(--saxaul); margin-left: 4px; }
+.village-level { font-weight: 600; }
+.village-peak { grid-column: 1 / -1; font-size: 14px; color: var(--saxaul); }
+.village-reasons { grid-column: 1 / -1; font-size: 13px; color: var(--saxaul); }
+
+/* Жителю */
+.resident { padding: 0 var(--gutter) 72px; }
+.resident h2 { font-size: clamp(24px, 2.6vw, 36px); margin-bottom: 20px; }
+
 @media (max-width: 860px) {
+  .hq-controls, .hq-body { grid-template-columns: 1fr; }
+
   .hero { grid-template-columns: 1fr; min-height: 0; }
   .chat { box-shadow: 6px 6px 0 var(--river); }
   .steps ol { grid-template-columns: 1fr; }

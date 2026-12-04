@@ -1,4 +1,5 @@
 import { Chat } from "@/components/Chat";
+import { FloodApp } from "@/components/FloodApp";
 import { site } from "@/config/site";
 
 export default function Home() {
@@ -10,11 +11,15 @@ export default function Home() {
       </header>
 
       <main>
-        <section className="hero">
-          <div className="hero-copy">
-            <h1>{site.headline}</h1>
-            <p className="lede">{site.description}</p>
-          </div>
+        <section className="hero hero-compact">
+          <h1>{site.headline}</h1>
+          <p className="lede">{site.description}</p>
+        </section>
+
+        <FloodApp />
+
+        <section className="resident" aria-labelledby="resident-title">
+          <h2 id="resident-title">Тұрғынға / Жителю</h2>
           <Chat />
         </section>
 
