@@ -355,6 +355,18 @@ select {
 .chat-form button { font-weight: 600; cursor: pointer; color: #fff; background: var(--river); border: 0; border-radius: var(--radius-sm); padding: 0 18px; }
 .chat-form button:disabled { opacity: .5; cursor: not-allowed; }
 
+/* ---------- Готовое / ИИ / сами ---------- */
+.made { max-width: var(--max); margin: 0 auto; padding: 40px var(--gutter) 8px; }
+.made h2 { font-size: 22px; margin-bottom: 18px; max-width: 30ch; }
+.made-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+.made-grid > div { border-top: 3px solid var(--river); padding-top: 12px; }
+.made-grid h3 { font-size: 16px; margin-bottom: 8px; }
+.made-grid p, .made-grid li { font-size: 14.5px; line-height: 1.55; max-width: 60ch; }
+.made-grid ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; list-style: disc; }
+.made-grid li::marker { color: var(--river); }
+.made-note { margin-top: 20px; font-size: 14px; color: var(--ink-2); max-width: 90ch; }
+@media (max-width: 720px) { .made-grid { grid-template-columns: 1fr; } }
+
 /* ---------- Подвал ---------- */
 .footer {
   max-width: var(--max); margin: 0 auto; display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; flex-wrap: wrap;
