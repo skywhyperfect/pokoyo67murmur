@@ -95,15 +95,16 @@ export const posts: Post[] = [
   { id: "kazalinsk", name: "Қазалы (Казалинск)", lat: 45.76, lon: 62.12, riverKm: 1010, baseCm: 640, kCmPer100: 8, dangerCm: 743, dangerReal: true },
 ];
 
-export type JamSite = { id: string; label: string; riverKm: number };
+/** label — по-казахски, labelRu — по-русски. */
+export type JamSite = { id: string; label: string; labelRu: string; riverKm: number };
 
 export const jamSites: JamSite[] = [
-  { id: "none", label: "Кептеліс жоқ / Затора нет", riverKm: -1 },
-  { id: "tasboget", label: "Тасбөгет маңы", riverKm: 561 },
-  { id: "kalzhan", label: "Қалжан ахун маңы", riverKm: 612 },
-  { id: "zhosaly", label: "Жосалы маңы", riverKm: 836 },
-  { id: "kyzyltam", label: "Қызылтам маңы", riverKm: 791 },
-  { id: "kazaly", label: "Қазалы маңы", riverKm: 1011 },
+  { id: "none", label: "Кептеліс жоқ", labelRu: "Затора нет", riverKm: -1 },
+  { id: "tasboget", label: "Тасбөгет маңы", labelRu: "у Тасбогета", riverKm: 561 },
+  { id: "kalzhan", label: "Қалжан ахун маңы", labelRu: "у Калжан ахуна", riverKm: 612 },
+  { id: "zhosaly", label: "Жосалы маңы", labelRu: "у Жосалы", riverKm: 836 },
+  { id: "kyzyltam", label: "Қызылтам маңы", labelRu: "у Кызылтама", riverKm: 791 },
+  { id: "kazaly", label: "Қазалы маңы", labelRu: "у Казалы", riverKm: 1011 },
 ];
 
 export const DISCHARGE = { min: 800, max: 2600, step: 50, normal: 1000, realMax: 2570 } as const;

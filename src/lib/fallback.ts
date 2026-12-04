@@ -62,6 +62,6 @@ export function parseWhatIf(text: string, cur: Scenario): { scenario: Scenario; 
   if (scenario.airTempC !== cur.airTempC) changes.push(`Воздух: ${scenario.airTempC} °C, похолодание ${scenario.tempDropC} °C`);
   if (scenario.climate !== cur.climate) changes.push("Климат: аномальный год");
   if (scenario.soilSaturated !== cur.soilSaturated) changes.push("Почва поймы насыщена");
-  if (scenario.jamSite !== cur.jamSite) changes.push(`Затор: ${jamSites.find((j) => j.id === scenario.jamSite)?.label}`);
+  if (scenario.jamSite !== cur.jamSite) changes.push(`Затор: ${jamSites.find((j) => j.id === scenario.jamSite)?.labelRu}`);
   return { scenario, changesRu: changes };
 }

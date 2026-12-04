@@ -38,7 +38,7 @@ function Range({
 }
 
 export function ScenarioControls({ scenario: s, setScenario }: { scenario: Scenario; setScenario: (s: Scenario) => void }) {
-  const { t } = useLang();
+  const { lang, t } = useLang();
   const set = (patch: Partial<Scenario>) => setScenario({ ...s, ...patch });
   return (
     <div className="controls">
@@ -106,7 +106,7 @@ export function ScenarioControls({ scenario: s, setScenario }: { scenario: Scena
           <select value={s.jamSite} onChange={(e) => set({ jamSite: e.target.value })}>
             {jamSites.map((j) => (
               <option key={j.id} value={j.id}>
-                {j.label}
+                {lang === "kk" ? j.label : j.labelRu}
               </option>
             ))}
           </select>

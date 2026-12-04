@@ -43,7 +43,7 @@ export async function POST(request: Request) {
 
   const { photoVillages, ...params } = current;
   const prompt = `Текущие параметры модели паводка на Сырдарье: ${JSON.stringify(params)}
-Места заторов (jamSite): ${jamSites.map((j) => `${j.id} = ${j.label}`).join("; ")}.
+Места заторов (jamSite): ${jamSites.map((j) => `${j.id} = ${j.labelRu}`).join("; ")}.
 Вводная от дежурного (может быть на русском или казахском): «${text}»
 
 Верни ИТОГОВЫЕ значения всех параметров после вводной. Что не упомянуто — оставь как было.

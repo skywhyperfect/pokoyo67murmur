@@ -81,8 +81,8 @@ select {
 /* ---------- Первый экран ---------- */
 .hero { max-width: var(--max); margin: 0 auto; padding: clamp(8px, 3vh, 32px) var(--gutter) 28px; }
 .hero h1 {
-  font-size: clamp(30px, 4.2vw, 56px); font-weight: 700; line-height: 1.06; letter-spacing: -0.025em;
-  max-width: 20ch; text-wrap: balance;
+  font-size: clamp(28px, 3.3vw, 46px); font-weight: 700; line-height: 1.08; letter-spacing: -0.02em;
+  max-width: 26ch; text-wrap: balance;
 }
 .lede { max-width: 62ch; margin-top: 14px; font-size: 17px; color: var(--ink-2); }
 
@@ -130,14 +130,14 @@ select {
 .linklike { font-weight: 600; color: var(--river); background: none; border: 0; padding: 0; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 
 .seg { display: inline-flex; padding: 3px; gap: 2px; background: var(--salt); border-radius: var(--radius-sm); align-self: flex-start; }
-.seg button { padding: 6px 12px; border: 0; border-radius: 9px; background: none; color: var(--ink-2); cursor: pointer; font-size: 14px; }
+.seg button { white-space: nowrap; padding: 6px 12px; border: 0; border-radius: 9px; background: none; color: var(--ink-2); cursor: pointer; font-size: 14px; }
 .seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 0 0 1px var(--line-strong); }
 
 /* ---------- Параметры сценария ---------- */
 .controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .controls-group {
   margin: 0; border: 0; padding: 14px 16px 16px; background: var(--salt); border-radius: var(--radius-sm);
-  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 20px;
+  display: grid; grid-template-columns: 1fr; gap: 14px;
 }
 .controls-group legend { float: left; width: 100%; grid-column: 1 / -1; font-weight: 600; font-size: 14px; color: var(--ink-2); padding: 0; }
 .control { display: flex; flex-direction: column; gap: 6px; font-size: 14px; min-width: 0; }
@@ -233,7 +233,7 @@ select {
 .posts-table th, .posts-table td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); }
 .posts-table thead th { color: var(--ink-2); font-weight: 500; font-size: 12.5px; }
 .posts-table tbody th { font-weight: 600; }
-.posts-table small, .cascade-name small { color: var(--ink-2); font-weight: 400; }
+.posts-table small, .cascade-name small { color: var(--ink-2); font-weight: 400; white-space: nowrap; }
 .posts-table tr.post-danger th, .posts-table tr.post-danger td { background: var(--risk-crit); color: #fff; }
 .posts-table tr.post-danger small { color: #fff; }
 .dev-up { color: var(--risk-crit); font-weight: 700; }
@@ -261,7 +261,7 @@ select {
 
 /* ---------- Прогноз ---------- */
 .space { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 20px; align-items: start; }
-.space .controls, .space .controls-group { grid-template-columns: 1fr; }
+.space .controls { grid-template-columns: 1fr; }
 .forecast { display: grid; gap: 20px; }
 
 .sat-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }

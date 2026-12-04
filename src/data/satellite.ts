@@ -5,6 +5,7 @@
 export type SatSite = {
   id: string;
   nameKk: string;
+  nameRu: string;
   /** Участок затора, который детектор может поднять в штаб (id из jamSites). */
   jamSiteId: string;
   /** lat_min, lon_min, lat_max, lon_max */
@@ -18,6 +19,7 @@ export const satSites: SatSite[] = [
   {
     id: "kalzhan",
     nameKk: "Қалжан ахун маңы",
+    nameRu: "Окрестности Калжан ахуна",
     jamSiteId: "kalzhan",
     bbox: [44.83, 65.18, 44.97, 65.43],
     frames: [
@@ -30,6 +32,7 @@ export const satSites: SatSite[] = [
   {
     id: "zhosaly",
     nameKk: "Жосалы маңы",
+    nameRu: "Окрестности Жосалы",
     jamSiteId: "zhosaly",
     bbox: [45.42, 63.95, 45.56, 64.2],
     frames: [
@@ -42,6 +45,7 @@ export const satSites: SatSite[] = [
   {
     id: "kazaly",
     nameKk: "Қазалы маңы",
+    nameRu: "Окрестности Казалы",
     jamSiteId: "kazaly",
     bbox: [45.7, 61.98, 45.84, 62.23],
     frames: [],

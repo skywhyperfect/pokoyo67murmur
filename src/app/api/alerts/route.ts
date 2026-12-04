@@ -75,7 +75,7 @@ export async function POST(request: Request) {
   }));
   const posts = risk.posts.map((p) => `${p.name}: ${p.levelCm}/${p.dangerCm} см${p.overDanger ? " (ВЫШЕ ОПАСНОГО)" : ""}`);
   const f = risk.inflow;
-  const prompt = `Сценарий: расход у сёл ${f.total} м³/с = сброс Шардары ${f.shardara} + излишек Коксарая ${f.koksarai} (заполнен на ${scenario.koksaraiPct}%) + приток Арыса ${f.arys} (Шымкент ${scenario.shymkentTempC} °C) + климатическая добавка ${f.climate} (${scenario.climate === "anomaly" ? "аномальный год" : "норма"}); почва поймы ${scenario.soilSaturated ? "насыщена" : "в норме"}; воздух ${scenario.airTempC} °C, похолодание за 3 суток ${scenario.tempDropC} °C; ледовый индекс ${risk.ice.value}/100 (${risk.ice.textRu}); затор: ${jamSites.find((j) => j.id === scenario.jamSite)?.label}.
+  const prompt = `Сценарий: расход у сёл ${f.total} м³/с = сброс Шардары ${f.shardara} + излишек Коксарая ${f.koksarai} (заполнен на ${scenario.koksaraiPct}%) + приток Арыса ${f.arys} (Шымкент ${scenario.shymkentTempC} °C) + климатическая добавка ${f.climate} (${scenario.climate === "anomaly" ? "аномальный год" : "норма"}); почва поймы ${scenario.soilSaturated ? "насыщена" : "в норме"}; воздух ${scenario.airTempC} °C, похолодание за 3 суток ${scenario.tempDropC} °C; ледовый индекс ${risk.ice.value}/100 (${risk.ice.textRu}); затор: ${jamSites.find((j) => j.id === scenario.jamSite)?.labelRu}.
 Гидропосты: ${posts.join("; ")}.
 Детектор аномалий постов: ${risk.anomalies.map((a) => a.textRu).join(" ") || "аномалий нет"}.
 Сёла под угрозой (данные правил): ${JSON.stringify(facts)}`;
