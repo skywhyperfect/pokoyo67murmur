@@ -441,6 +441,7 @@ select {
 .qr-compact .qr-code { width: 96px; height: 96px; }
 .qr-compact .qr-title { font-size: 14px; }
 .qr-compact .qr-text { font-size: 12.5px; }
+.wa-share { display: block; margin-top: -4px; }
 .wa-inline { border-radius: var(--radius-sm); background: var(--wa-bg); padding-bottom: 12px; }
 .sos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .sos button { font-weight: 600; padding: 14px; border-radius: var(--radius-sm); border: 0; cursor: pointer; color: #fff; }

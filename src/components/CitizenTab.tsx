@@ -10,6 +10,7 @@ import type { AlertsState } from "./App";
 import { Chat } from "./Chat";
 import { formatPeak } from "./HqTab";
 import { templateAlerts } from "@/lib/fallback";
+import { waShareLink } from "@/lib/share";
 import { QrJoin } from "./QrJoin";
 import { Tyrna } from "./Tyrna";
 
@@ -166,7 +167,14 @@ export function CitizenTab({
             <dt>{t("Бұл жолмен жүрмеңіз", "Не ехать через")}</dt>
             <dd>{t(v.roadRiskKk, v.roadRiskRu)}</dd>
           </dl>
-          {alert && <p className="wa-bubble wa-inline">{alert[lang]}</p>}
+          {alert && (
+            <>
+              <p className="wa-bubble wa-inline">{alert[lang]}</p>
+              <a className="wa-send wa-share" href={waShareLink(vName, villageId, alert[lang], lang)} target="_blank" rel="noreferrer">
+                {t("Көршілерге WhatsApp арқылы жіберу", "Переслать соседям в WhatsApp")}
+              </a>
+            </>
+          )}
 
           <div className="sos">
             <button type="button" className="sos-safe" onClick={() => signal("safe")}>

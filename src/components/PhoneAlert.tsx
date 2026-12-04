@@ -3,6 +3,7 @@
 import type { Alert } from "@/app/api/alerts/route";
 import { villages } from "@/data/syr";
 import { useLang } from "@/lib/i18n";
+import { waShareLink } from "@/lib/share";
 import { Tyrna } from "./Tyrna";
 
 // Макет телефона жителя: так оповещение выглядит в WhatsApp.
@@ -13,7 +14,6 @@ export function PhoneAlert({ alerts, villageId, onVillage }: { alerts: Alert[]; 
   const alert = alerts.find((a) => a.villageId === villageId) ?? alerts[0];
   if (!alert) return null;
   const v = villages.find((x) => x.id === alert.villageId);
-  const text = `Сыр Сақшысы — ${v?.nameKk}\n\n${alert[lang]}`;
 
   return (
     <div className="phone-wrap">
@@ -42,7 +42,7 @@ export function PhoneAlert({ alerts, villageId, onVillage }: { alerts: Alert[]; 
             </option>
           ))}
         </select>
-        <a className="wa-send" href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer">
+        <a className="wa-send" href={waShareLink((lang === "kk" ? v?.nameKk : v?.nameRu) ?? "", alert.villageId, alert[lang], lang)} target="_blank" rel="noreferrer">
           {t("WhatsApp арқылы жіберу", "Отправить в WhatsApp")}
         </a>
       </div>
