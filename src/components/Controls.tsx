@@ -24,7 +24,7 @@ function Range({
   onChange: (n: number) => void;
 }) {
   return (
-    <label className="control">
+    <label className="control" title={hint}>
       <span className="control-label">
         {label}
         <strong>
@@ -32,7 +32,6 @@ function Range({
         </strong>
       </span>
       <input type="range" min={range.min} max={range.max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} />
-      <small>{hint}</small>
     </label>
   );
 }
@@ -79,7 +78,6 @@ export function ScenarioControls({ scenario: s, setScenario }: { scenario: Scena
               {t("Аномал жыл", "Аномальный год")}
             </button>
           </div>
-          <small>{t("Тянь-Шань мұздықтары тез ериді, жаңбыр суы: +300 м³/с", "быстрое таяние ледников Тянь-Шаня и ливни: +300 м³/с")}</small>
         </div>
       </fieldset>
 
@@ -110,13 +108,11 @@ export function ScenarioControls({ scenario: s, setScenario }: { scenario: Scena
               </option>
             ))}
           </select>
-          <small>{t("оператор, спутниктік ЖИ немесе бекет детекторы белгілейді", "задаёт оператор, ИИ по спутнику или детектор постов")}</small>
         </label>
         <label className="control control-check">
           <input type="checkbox" checked={s.soilSaturated} onChange={(e) => set({ soilSaturated: e.target.checked })} />
           <span>
             {t("Жайылма топырағы ылғалға қаныққан", "Почва поймы насыщена влагой")}
-            <small>{t("суды сіңірмейді: өткізу қабілеті −10%", "не впитывает воду: пропускная способность −10%")}</small>
           </span>
         </label>
       </fieldset>
@@ -203,12 +199,6 @@ export function WhatIf({ scenario, setScenario }: { scenario: Scenario; setScena
         </ul>
       )}
       {result?.cached && <p className="muted">{t("Gemini қолжетімсіз — мәтін қарапайым ережелермен талданды.", "Gemini недоступен — вводную разобрали простыми правилами.")}</p>}
-      <p className="whatif-note">
-        {t(
-          "ЖИ тек сөзді параметрге аударады. Су басу аймағын ашық ережелер қайта есептейді.",
-          "ИИ только переводит вводную в параметры. Зону затопления пересчитывают прозрачные правила.",
-        )}
-      </p>
     </div>
   );
 }

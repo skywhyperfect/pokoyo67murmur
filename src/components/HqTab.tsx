@@ -57,6 +57,8 @@ export function HqTab({
   const { lang, t } = useLang();
   const [busy, setBusy] = useState(false);
   const [buffer, setBuffer] = useState<BufferState>(null);
+  // Штаб разбит на вкладки: на экране только то, что нужно для текущего шага.
+  const [view, setView] = useState<"map" | "alerts" | "dispatcher" | "buffer" | "posts">("map");
   // Проигрывание сценария по шагам: step = индекс текущего шага, null — не играет.
   const [step, setStep] = useState<number | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -89,6 +91,7 @@ export function HqTab({
       const data = (await res.json()) as AlertsResponse;
       setAlerts({ ...data, forKey: key });
       if (data.alerts?.length) setSelected(data.alerts[0].villageId);
+      setView("alerts");
     } catch {
       setAlerts({ summary: [], alerts: [], error: t("Сервермен байланыс жоқ. Қайталап көріңіз.", "Нет связи с сервером. Попробуйте снова."), forKey: key });
     } finally {
@@ -111,6 +114,24 @@ export function HqTab({
     <section className="hq" aria-labelledby="hq-title">
       <h2 id="hq-title" className="sr-only">{t("ТЖ штабы", "Штаб ДЧС")}</h2>
 
+      <nav className="hq-tabs" role="tablist" aria-label={t("Штаб бөлімдері", "Разделы штаба")}>
+        {(
+          [
+            ["map", t("Жағдай", "Обстановка"), atRisk.length || null],
+            ["alerts", t("Ескертулер", "Оповещения"), alerts?.alerts.length || null],
+            ["dispatcher", t("ЖИ-диспетчер", "ИИ-диспетчер"), null],
+            ["buffer", t("Күріш алқаптары", "Буфер чеков"), buffer && buffer.forKey === key ? buffer.selected.length || null : null],
+            ["posts", t("Гидробекеттер", "Гидропосты"), risk.anomalies.length || null],
+          ] as const
+        ).map(([id, label, badge]) => (
+          <button key={id} type="button" role="tab" aria-selected={view === id} className="hq-tab" onClick={() => setView(id)}>
+            {label}
+            {badge !== null && <span className="hq-tab-badge">{badge}</span>}
+          </button>
+        ))}
+      </nav>
+
+      {view === "map" && (
       <div className="hq-main">
         <div className="hq-stage">
           <WhatIf scenario={scenario} setScenario={setScenario} />
@@ -176,17 +197,11 @@ export function HqTab({
               <span aria-hidden="true">▶</span>
               <span>
                 {step !== null && step < replay2018.length - 1 ? t("Сценарий жүріп жатыр…", "Сценарий идёт…") : t("Сценарий: 2018 қаңтар", "Сценарий: январь 2018")}
-                <small>{t("2018 жылғы бұзылу негізінде, параметрлер шартты", "по мотивам прорыва 2018 г., параметры условные")}</small>
               </span>
             </button>
             <button type="button" className="cta cta-big" onClick={generate} disabled={busy || atRisk.length === 0}>
               {busy ? t("ЖИ ескерту жазып жатыр…", "ИИ пишет оповещения…") : t("Ескерту жасау", "Сформировать оповещения")}
             </button>
-            <p className="muted">
-              {atRisk.length === 0
-                ? t("Барлық ауыл жасыл аймақта. Жағдайды жазыңыз немесе сценарийді іске қосыңыз.", "Все сёла в зелёной зоне. Задайте вводную или запустите сценарий.")
-                : t(`ЖИ ${Math.min(atRisk.length, 6)} ауылға қазақша және орысша ескерту жазады.`, `ИИ напишет оповещения kk/ru для ${Math.min(atRisk.length, 6)} сёл.`)}
-            </p>
           </div>
 
           {sel && (
@@ -232,7 +247,7 @@ export function HqTab({
               {shared && <span className="live-tag">{t("нақты уақыт", "в реальном времени")}</span>}
             </h3>
             {incidents.length === 0 ? (
-              <p className="muted">{t("Әзірге сигнал жоқ. Тұрғынның SOS-ы осында бірден шығады.", "Пока сигналов нет. SOS жителя появится здесь сразу.")}</p>
+              <p className="muted">{t("Әзірге сигнал жоқ.", "Пока сигналов нет.")}</p>
             ) : (
               <ul>
                 {incidents.map((i) => (
@@ -281,8 +296,19 @@ export function HqTab({
           </div>
         </aside>
       </div>
+      )}
 
-      {alerts && (
+      {view === "alerts" && !alerts && (
+        <div className="card hq-empty">
+          <h3>{t("Ескертулер әлі жасалмады", "Оповещения ещё не сформированы")}</h3>
+          <button type="button" className="cta cta-big" onClick={generate} disabled={busy || atRisk.length === 0}>
+            {busy ? t("ЖИ ескерту жазып жатыр…", "ИИ пишет оповещения…") : t("Ескерту жасау", "Сформировать оповещения")}
+          </button>
+          {atRisk.length === 0 && <p className="muted">{t("Барлық ауыл жасыл аймақта.", "Все сёла в зелёной зоне.")}</p>}
+        </div>
+      )}
+
+      {view === "alerts" && alerts && (
         <div className={`alerts${stale ? " alerts-stale" : ""}`} aria-live="polite">
           {stale && <p className="alerts-note">{t("Сценарий өзгерді — ескертуді қайта жасаңыз.", "Сценарий изменился — сформируйте оповещения заново.")}</p>}
           {alerts.error ? (
@@ -301,12 +327,6 @@ export function HqTab({
                     {t("Gemini қолжетімсіз — мәтін сол деректерден үлгімен жиналды.", "Gemini недоступен — тексты собраны по шаблону из тех же фактов.")}
                   </p>
                 )}
-                <p className="ai-note">
-                  {t(
-                    "Қауіпті гидробекет деректері бойынша ережелер есептеді. ЖИ түсіндіреді және мәтін жазады, шешімді ТЖД қабылдайды.",
-                    "Риск посчитали правила по данным гидропостов. ИИ объясняет и пишет тексты, решение за ДЧС.",
-                  )}
-                </p>
                 {alerts.alerts.length > 0 && <TelegramSend scenario={scenario} alerts={alerts.alerts} disabled={stale} />}
               </div>
               {alerts.alerts.length > 0 && <PhoneAlert alerts={alerts.alerts} villageId={selected} onVillage={setSelected} />}
@@ -315,10 +335,20 @@ export function HqTab({
         </div>
       )}
 
-      <Dispatcher scenario={scenario} />
+      {view === "dispatcher" && <Dispatcher scenario={scenario} />}
 
-      <BufferCard scenario={scenario} buffer={buffer} setBuffer={setBuffer} />
+      {view === "buffer" && (
+        <>
+          <BufferCard scenario={scenario} buffer={buffer} setBuffer={setBuffer} />
+          {buffer && buffer.forKey === key && buffer.selected.length > 0 && (
+            <button type="button" className="cta hq-to-map" onClick={() => setView("map")}>
+              {t("Картадан көрсету", "Показать на карте")}
+            </button>
+          )}
+        </>
+      )}
 
+      {view === "posts" && (
       <div className="hq-detail">
         <div className="card">
           <h3>{t("Сценарий параметрлері", "Параметры сценария")}</h3>
@@ -337,12 +367,6 @@ export function HqTab({
                 ))}
               </ul>
             )}
-            <p className="muted">
-              {t(
-                "Тек шек емес: көрші бекеттерді салыстырамыз. Жоғарыда су көтеріліп, төменде түссе — арасында кептеліс.",
-                "Не просто порог: сравниваем соседние посты. Выше по течению вода растёт, ниже падает — значит, между ними затор.",
-              )}
-            </p>
           </div>
 
           <div className="card posts-wrap">
@@ -390,15 +414,10 @@ export function HqTab({
                 ))}
               </tbody>
             </table>
-            <small className="muted">
-              {t(
-                "* шартты шек; Қазалы 743 см — нақты қауіпті деңгей. (IoT) — орнатуды ұсынатын виртуал датчиктер. ▲▼ — су тастауы бойынша есептен ауытқу. Болжам: кептеліс ~12 сағатта әсер етеді, Шардара толқыны өз уақытында жетеді (демо-модель); қызыл сызық — қауіпті деңгей.",
-                "* условный порог; Казалинск 743 см — реальный опасный уровень. (IoT) — виртуальные датчики, которые предлагаем установить. ▲▼ — отклонение от расчёта по сбросу. Прогноз: затор действует за ~12 ч, волна от Шардары приходит в своё время (демо-модель); красная линия — опасный уровень.",
-              )}
-            </small>
           </div>
         </div>
       </div>
+      )}
     </section>
   );
 }
