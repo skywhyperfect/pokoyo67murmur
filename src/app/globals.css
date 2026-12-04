@@ -389,3 +389,9 @@ select {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+.sat-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.sat-actions .cta { flex: 1 1 auto; }
+.ghost { font: inherit; font-size: 14px; font-weight: 600; padding: 10px 16px; border-radius: var(--radius-sm); border: 1px solid var(--line-strong); background: var(--surface); color: var(--river); cursor: pointer; }
+.ghost:hover { border-color: var(--river); }
+.ghost:focus-visible { outline: 2px solid var(--river); outline-offset: 2px; }

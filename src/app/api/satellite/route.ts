@@ -17,6 +17,8 @@ export type SatAnalysis = {
   findingsKk: string;
   /** Сколько из независимых прогонов ИИ согласны с итогом, например «3/3». */
   votes?: string;
+  /** saved — заранее проверенный прогон ИИ; live — анализ прямо сейчас; fallback — Gemini недоступен, показан сохранённый. */
+  mode?: "saved" | "live" | "fallback";
   cached?: boolean;
   error?: string;
 };
@@ -39,18 +41,24 @@ export async function POST(request: Request) {
   let siteId = "";
   let date = "";
   let layer: "S30" | "L30" = "S30";
+  let live = false;
   try {
     const b = await request.json();
     siteId = String(b.siteId);
     date = String(b.date);
     layer = b.layer === "L30" ? "L30" : "S30";
+    live = b.live === true;
   } catch {}
   const site = satSites.find((s) => s.id === siteId);
   if (!site || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return Response.json({ error: "Неверный участок или дата." }, { status: 400 });
 
   const cached = satCache[`${site.id}|${date}`];
+  // По умолчанию — заранее проверенный прогон (мгновенно, не тратит квоту, на защите без сюрпризов).
+  // Живой анализ — по кнопке «Перепроверить вживую».
+  if (cached && !live) return Response.json({ ...cached, mode: "saved" } satisfies SatAnalysis);
+  const fallback = () => Response.json({ ...cached, cached: true, mode: "fallback" } satisfies SatAnalysis);
   const ai = getAi();
-  if (!ai) return cached ? Response.json({ ...cached, cached: true }) : Response.json({ error: "Нет ключа API." }, { status: 500 });
+  if (!ai) return cached ? fallback() : Response.json({ error: "Нет ключа API." }, { status: 500 });
 
   const load = async (d: string, l: "S30" | "L30") => {
     const img = await fetch(snapshotUrl(site, d, l), { signal: AbortSignal.timeout(25_000) });
@@ -62,7 +70,7 @@ export async function POST(request: Request) {
   try {
     [baseline, image] = await Promise.all([load(site.baseline.date, site.baseline.layer), load(date, layer)]);
   } catch {
-    if (cached) return Response.json({ ...cached, cached: true });
+    if (cached) return fallback();
     return Response.json({ error: "Снимок NASA сейчас недоступен. Попробуйте ещё раз." }, { status: 502 });
   }
 
@@ -108,14 +116,15 @@ export async function POST(request: Request) {
       ...pick,
       jamSigns: majorityAlarm && agree.filter((a) => a.jamSigns).length * 2 >= agree.length,
       floodSigns: majorityAlarm && agree.filter((a) => a.floodSigns).length * 2 >= agree.length,
-      iceCoverPct: median(agree.map((a) => a.iceCoverPct)),
+      // Процент льда — из того же прогона, чей текст показываем, чтобы цифра и текст совпадали.
       confidence: median(agree.map((a) => a.confidence)),
       votes: `${agree.length}/${runs.length}`,
+      mode: "live",
     } satisfies SatAnalysis);
   } catch (err) {
     console.error(err);
     // Gemini недоступен — отдаём сохранённый анализ этого же кадра (помечен cached).
-    if (cached) return Response.json({ ...cached, cached: true });
+    if (cached) return fallback();
     return Response.json({ error: geminiErrorMessage(err) }, { status: 502 });
   }
 }

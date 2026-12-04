@@ -44,7 +44,7 @@ export function SpaceTab({
   const { lang, t } = useLang();
   const [siteId, setSiteId] = useState(satSites[0].id);
   const site = satSites.find((s) => s.id === siteId)!;
-  const [frameIdx, setFrameIdx] = useState(Math.max(0, site.frames.length - 1));
+  const [frameIdx, setFrameIdx] = useState(0);
   const frame = site.frames[Math.min(frameIdx, site.frames.length - 1)];
   const [analysis, setAnalysis] = useState<{
     key: string;
@@ -59,7 +59,7 @@ export function SpaceTab({
     return lang === "kk" ? j?.label : j?.labelRu;
   };
 
-  async function analyze() {
+  async function analyze(live = false) {
     if (!frame) return;
     setAnalysis({ key: frameKey, busy: true });
     try {
@@ -70,6 +70,7 @@ export function SpaceTab({
           siteId: site.id,
           date: frame.date,
           layer: frame.layer,
+          live,
         }),
       });
       const result = (await res.json()) as SatAnalysis;
@@ -150,13 +151,7 @@ export function SpaceTab({
                 value={siteId}
                 onChange={(e) => {
                   setSiteId(e.target.value);
-                  setFrameIdx(
-                    Math.max(
-                      0,
-                      (satSites.find((s) => s.id === e.target.value)?.frames
-                        .length ?? 1) - 1,
-                    ),
-                  );
+                  setFrameIdx(0);
                 }}
                 aria-label={t("Өзен учаскесі", "Участок реки")}
               >
@@ -239,16 +234,23 @@ export function SpaceTab({
                     </a>
                   </p>
                 )}
-                <button
-                  type="button"
-                  className="cta"
-                  onClick={analyze}
-                  disabled={current?.busy}
-                >
-                  {current?.busy
-                    ? t("ЖИ суретті талдап жатыр…", "ИИ анализирует снимок…")
-                    : t("Суретті ЖИ-мен талдау", "Проанализировать снимок")}
-                </button>
+                <div className="sat-actions">
+                  <button
+                    type="button"
+                    className="cta"
+                    onClick={() => analyze(false)}
+                    disabled={current?.busy}
+                  >
+                    {current?.busy
+                      ? t("ЖИ суретті талдап жатыр…", "ИИ анализирует снимок…")
+                      : t("Суретті ЖИ-мен талдау", "Проанализировать снимок")}
+                  </button>
+                  {r?.mode === "saved" && !current?.busy && (
+                    <button type="button" className="ghost" onClick={() => analyze(true)}>
+                      {t("Қазір қайта тексеру", "Перепроверить вживую")}
+                    </button>
+                  )}
+                </div>
                 {r && (
                   <div
                     className={`sat-result${current?.raised ? " sat-danger" : ""}`}
@@ -300,6 +302,14 @@ export function SpaceTab({
                             {t(
                               "Бұзылудан кейін су егістікте қатып, қар астында қалды: оптикалық суретте оны қардан ажырату қиын. Келесі қадам — бұлт пен қар арқылы көретін Sentinel-1 радары.",
                               "После прорыва вода замёрзла на полях и ушла под снег: на оптическом снимке её трудно отличить от снега. Следующий шаг — радар Sentinel-1, который видит сквозь облака и снег.",
+                            )}
+                          </p>
+                        )}
+                        {r.mode === "saved" && (
+                          <p className="muted">
+                            {t(
+                              "Алдын ала тексерілген ЖИ талдауы (3 жүгіріс, көпшілік дауыс). Gemini-ді қазір шақыру үшін — «Қазір қайта тексеру».",
+                              "Заранее проверенный прогон ИИ (3 прогона, большинство голосов). Чтобы вызвать Gemini прямо сейчас — «Перепроверить вживую».",
                             )}
                           </p>
                         )}
