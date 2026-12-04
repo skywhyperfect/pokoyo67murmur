@@ -723,7 +723,7 @@ h1, h2 { font-weight: 800; letter-spacing: -0.035em; }
 
 /* Кнопка сценария: ▶ слегка «дышит», пока сценарий не запущен */
 @keyframes play-breathe { 50% { transform: scale(1.1); } }
-.replay-btn:not(:disabled) > span[aria-hidden="true"] { display: inline-block; animation: play-breathe 1.8s ease-in-out infinite; }
+.replay-btn:not(:disabled) > span[aria-hidden="true"] { animation: play-breathe 1.8s ease-in-out infinite; }
 
 /* ---------- Шапка выше ---------- */
 :root { --bar-h: 76px; }
