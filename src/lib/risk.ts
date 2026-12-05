@@ -276,7 +276,7 @@ export function computeRisk(s: Scenario, diversions: Diversion[] = []) {
     const score = parts.q + parts.jam + parts.ice + parts.dam + parts.photo + parts.calm;
     const waveHours = waveHoursTo(v.riverKm, s);
     // Пик: при заторе рядом — часы (подпор растёт на месте), иначе — время добегания волны.
-    const hoursToPeak = score === 0 ? null : jamDist !== null ? Math.round(6 + jamDist / 5) : breakHours !== null && parts.q === 0 ? breakHours : waveHours;
+    const hoursToPeak = score === 0 ? null : jamDist !== null ? Math.round(6 + jamDist / 5) : breakHours !== null ? Math.min(breakHours, waveHours) : waveHours;
 
     return { village: v, level: toLevel(score), score, hoursToPeak, waveHours, reasons, reasonsKk, parts, falseCalm: parts.calm > 0 };
   });
